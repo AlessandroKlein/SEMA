@@ -1,0 +1,11 @@
+Permiti la compativilidad si no lo esta con los siguientes sensores:
+BH1750 (i2c) (Sensor de luz)
+MQ-7 (Actualmente pensado para el pin Gpio34 de un esp32 devkit v1 de 4mb) (S. Monoxido de carbono)
+S12SD (Actualmente pensado para el pin Gpio35 o Gpio13 [definir ya que es dato analogico y no se cual conversor utilizar ya que utilizo wifi en la placa de prototipo] de un esp32 devkit v1 de 4mb) (S. UV)
+PMS5003 (Uart. Pines set al Gpio15 y pin Reset al Gpio2) (Sensor Detector De Particulas)
+WH-SP-WS01 (Actualmente pensado para el pin Gpio36 de un esp32 devkit v1 de 4mb. Conectado a 3v3 con resistencia de 10k el pin de datos) (Direccion del viento)
+WH-SP-WD (Actualmente pensado para el pin Gpio26 de un esp32 devkit v1 de 4mb. Conectado a 3v3 con resistencia de 10k el pin de datos y un capasitor de 1uf a gnd) (Velocidad del viento)
+WH-SP-RG (Actualmente pensado para el pin Gpio25 de un esp32 devkit v1 de 4mb. Conectado a 3v3 con resistencia de 10k el pin de datos y un capasitor de 1uf a gnd) (Pluviometro)
+CCS811-HDC1080 (I2C) (S. monóxido de carbono CO VOCs)
+BME280 + ATH10/ATH20 (i2c) (Temperatura, humedad. PRecion atmosferica)
+DS18B20 (Actualmente pensado para el pin Gpio37 de un esp32 devkit v1 de 4mb. Con resistencia de 4.7K entre el pin de datos y 3v3)

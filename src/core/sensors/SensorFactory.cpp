@@ -16,6 +16,7 @@
 #include "core/sensors/Sht31Sensor.hpp"
 #include "core/sensors/Sht40Sensor.hpp"
 #include "core/sensors/SolarSensor.hpp"
+#include "core/sensors/UvAnalogSensor.hpp"
 #include "core/sensors/Veml6075Sensor.hpp"
 
 namespace sema {
@@ -50,7 +51,7 @@ Sensor* SensorFactory::create(const SensorSpec& spec) {
   }
   if (spec.model == "PCNT") {
     return new PcntSensor(spec.id.c_str(), spec.pin, spec.channel.c_str(),
-                          spec.unit.c_str(), spec.scale);
+                          spec.unit.c_str(), spec.scale, spec.pcntUnit);
   }
   if (spec.model == "VEML6075") {
     return new Veml6075Sensor(spec.id.c_str(), spec.sda, spec.scl);
@@ -77,6 +78,11 @@ Sensor* SensorFactory::create(const SensorSpec& spec) {
   }
   if (spec.model == "SOLAR") {
     return new SolarSensor(spec.id.c_str(), spec.pin, spec.scale, spec.offset);
+  }
+  if (spec.model == "UV_ANALOG") {
+    // scale = factor UV Index (default 10.0 = 0.1V per UV index)
+    // offset = offset voltaje (default -1.0V = 0 UV index at 1.0V)
+    return new UvAnalogSensor(spec.id.c_str(), spec.pin, spec.scale, spec.offset);
   }
   return nullptr;
 }

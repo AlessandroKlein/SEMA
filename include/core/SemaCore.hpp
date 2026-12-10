@@ -38,6 +38,7 @@
 #include "core/publishers/HttpPublisher.hpp"
 #include "core/publishers/MqttPublisher.hpp"
 #include "core/publishers/PublisherManager.hpp"
+#include "core/publishers/WeatherPublishers.hpp"
 #include "core/storage/HistoryStore.hpp"
 #include "core/storage/NvsStore.hpp"
 #include "core/web/HttpServer.hpp"
@@ -128,6 +129,9 @@ private:
   PublisherManager publishers_;
   HttpPublisher webhook_;
   MqttPublisher mqtt_;
+#if SEMA_USE_WUNDERGROUND || SEMA_USE_WINDY || SEMA_USE_WEATHERCLOUD || SEMA_USE_OPENWEATHERMAP || SEMA_USE_THINGSPEAK || SEMA_USE_BLYNK || SEMA_USE_INFLUXDB
+  WeatherAggregatedPublisher weatherAggregated_;
+#endif
   RuleEngine rules_;
   DerivedCalculator derived_;
   EventLog eventLog_;

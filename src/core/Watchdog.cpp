@@ -5,9 +5,14 @@
 namespace sema {
 
 bool Watchdog::begin(uint32_t timeoutSeconds) {
-  // Si el core de Arduino ya inicializó el TWDT, ESP_ERR_INVALID_STATE es válido:
-  // se conserva su configuración y solo se añade la tarea actual (loopTask).
-  const esp_err_t err = esp_task_wdt_init(timeoutSeconds, true);
+  // API nueva ESP-IDF v5.x: usa estructura de configuración
+  esp_task_wdt_config_t twdt_config = {
+    .timeout_ms = static_cast<uint32_t>(timeoutSeconds * 1000),
+    .idle_core_mask = (1 << 0) | (1 << 1),  // supervisar ambos cores
+    .trigger_panic = true
+  };
+  
+  const esp_err_t err = esp_task_wdt_init(&twdt_config);
   if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
     return false;
   }

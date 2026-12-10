@@ -6,6 +6,32 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y el proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 Ver también [`docs/VERSIONADO.md`](docs/VERSIONADO.md).
 
+## [1.104.0] - 2026-12-10
+
+### Added
+
+- Nuevo environment `esp32-wroom-w5500` para PCB personalizada (ESP32 DevKit V1 4MB + W5500 SPI)
+- Perfil de hardware `BOARD_ESP32_WROOM_W5500` en `HwProfile.hpp` con pines fijos para PCB usuario
+- Feature flags granulares por sensor: `SEMA_USE_BME280`, `SEMA_USE_BH1750`, `SEMA_USE_AHT20`, `SEMA_USE_DS18B20`, `SEMA_USE_MQ7`, `SEMA_USE_S12SD`, `SEMA_USE_PMS5003`, `SEMA_USE_WIND_SPEED`, `SEMA_USE_WIND_DIR`, `SEMA_USE_RAIN`
+- Sensor UV analógico genérico (`UV_ANALOG`) para S12SD/GUVA-S12SD/ML8511 (ADC, escala/offset configurables)
+- PCNT sensor multi-unidad (0-7) para viento y lluvia simultáneos
+- Publicadores de servicios meteorológicos: Weather Underground, Windy, Weathercloud, OpenWeatherMap, ThingSpeak, Blynk, InfluxDB v1/v2
+- Publicador agregado `WeatherAggregatedPublisher` con envío periódico (default 5 min) y conversiones de unidades automáticas
+- Feature flags para publicadores: `SEMA_USE_WUNDERGROUND`, `SEMA_USE_WINDY`, `SEMA_USE_WEATHERCLOUD`, `SEMA_USE_OPENWEATHERMAP`, `SEMA_USE_THINGSPEAK`, `SEMA_USE_BLYNK`, `SEMA_USE_INFLUXDB`
+
+### Changed
+
+- EthernetManager: usa API Arduino `ETH.begin()` simplificada para W5500 (compatible ESP-IDF v5.x)
+- Watchdog: actualizado a API `esp_task_wdt_config_t` (ESP-IDF v5.x)
+- Task: `handle_` tipado como `TaskHandle_t` para compatibilidad FreeRTOS
+- PcntSensor: implementación software por interrupts (fallback cuando PCNT hardware no disponible)
+- Sensores inician DESHABILITADOS por seguridad (`enabled: false`), se activan desde web según hardware conectado
+
+### Fixed
+
+- Compilación con ESP-IDF v5.x (Arduino ESP32 framework v3.x)
+- Eliminada restricción "configuración solo en modo AP": config editable en STA/AP con autenticación
+
 ## [1.103.0] - 2026-10-08
 
 ### Changed

@@ -11,9 +11,13 @@
 #include "core/sensors/Aht20Sensor.hpp"
 #include "core/sensors/Bh1750Sensor.hpp"
 #include "core/sensors/Bme280Sensor.hpp"
+#include "core/sensors/CoSensor.hpp"
 #include "core/sensors/Ds18b20Sensor.hpp"
+#include "core/sensors/PcntSensor.hpp"
+#include "core/sensors/Pms5003Sensor.hpp"
 #include "core/sensors/Sht40Sensor.hpp"
 #include "core/sensors/SensorFactory.hpp"
+#include "core/sensors/UvAnalogSensor.hpp"
 
 namespace sema {
 
@@ -163,9 +167,12 @@ void SemaCore::setup() {
 
   http_.begin(*this);
 
-  // Publicadores (D-0010): webhook HTTP y MQTT, configurados desde la config.
+  // Publicadores (D-0010): webhook HTTP, MQTT y Weather Aggregated, configurados desde la config.
   publishers_.registerPublisher(&webhook_);
   publishers_.registerPublisher(&mqtt_);
+#if SEMA_USE_WUNDERGROUND || SEMA_USE_WINDY || SEMA_USE_WEATHERCLOUD || SEMA_USE_OPENWEATHERMAP || SEMA_USE_THINGSPEAK || SEMA_USE_BLYNK || SEMA_USE_INFLUXDB
+  publishers_.registerPublisher(&weatherAggregated_);
+#endif
   applyPublishers();
 
   applyRules();
@@ -280,21 +287,93 @@ void SemaCore::applySensors() {
   // D-0050: con SEMA_FIXED_HARDWARE=1 se usa el catálogo fijo (pines de
   // BoardProfile.hpp) y se ignora sensors[] de la configuración.
   if (SEMA_FIXED_HARDWARE == 1 || config_.get().sensors.empty()) {
-    // Catálogo por defecto con los pines del Board Profile.
+#if defined(BOARD_ESP32_WROOM_W5500)
+    // --- PCB Personalizada W5500 (SEMA_FIXED_HARDWARE=1) ---
+    // I²C: BME280 (temp/hum/pres) + BH1750 (lux) + AHT20 (temp/hum auxiliar)
+#if SEMA_USE_BME280
+    static Bme280Sensor bme280("BME280", SEMA_PIN_I2C_SDA, SEMA_PIN_I2C_SCL);
+    sensors_.registerSensor(&bme280);
+#endif
+#if SEMA_USE_BH1750
+    static Bh1750Sensor bh1750("BH1750", SEMA_PIN_I2C_SDA, SEMA_PIN_I2C_SCL);
+    sensors_.registerSensor(&bh1750);
+#endif
+#if SEMA_USE_AHT20
+    static Aht20Sensor aht20("AHT20", SEMA_PIN_I2C_SDA, SEMA_PIN_I2C_SCL);
+    sensors_.registerSensor(&aht20);
+#endif
+
+    // 1-Wire: DS18B20 en GPIO27
+#if SEMA_USE_DS18B20
+    static Ds18b20Sensor ds18b20("DS18B20", SEMA_PIN_ONEWIRE, nullptr);
+    sensors_.registerSensor(&ds18b20);
+#endif
+
+    // ADC: MQ-7 (CO) en GPIO34, S12SD (UV analógico) en GPIO35
+#if SEMA_USE_MQ7
+    static CoSensor mq7("MQ7", SEMA_PIN_MQ7_ADC, 1.0f, 0.0f);  // scale/offset configurables por web
+    sensors_.registerSensor(&mq7);
+#endif
+#if SEMA_USE_S12SD
+    static UvAnalogSensor s12sd("S12SD", SEMA_PIN_S12SD_ADC, 10.0f, -1.0f);  // 0.1V/UV index, offset -1V
+    sensors_.registerSensor(&s12sd);
+#endif
+
+    // UART: PMS5003 (PM1/2.5/10)
+#if SEMA_USE_PMS5003
+    static Pms5003Sensor pms5003("PMS5003", SEMA_PIN_PMS5003_RX, SEMA_PIN_PMS5003_TX);
+    sensors_.registerSensor(&pms5003);
+#endif
+
+    // PCNT: Viento velocidad (GPIO36) - unidad PCNT 0
+#if SEMA_USE_WIND_SPEED
+    static PcntSensor windSpeed("WIND_SPEED", SEMA_PIN_WIND_SPEED, "speed", "m/s", 0.1f, 0);
+    sensors_.registerSensor(&windSpeed);
+#endif
+
+    // PCNT: Pluviómetro (GPIO25) - unidad PCNT 1
+#if SEMA_USE_RAIN
+    static PcntSensor rain("RAIN", SEMA_PIN_RAIN, "rain", "mm", 0.2794f, 1);
+    sensors_.registerSensor(&rain);
+#endif
+
+    // ADC: Dirección del viento (WH-SP-WD) en GPIO26
+#if SEMA_USE_WIND_DIR
+    static AdcSensor windDir("WIND_DIR", SEMA_PIN_WIND_DIR, "direction", "deg", 360.0f / 4095.0f, 0.0f);
+    sensors_.registerSensor(&windDir);
+#endif
+
+    // Batería (ADC interno): divisor 11:1 para 12 V
+    static AdcSensor battery("BATT", SEMA_PIN_BATTERY_ADC, "voltage", "V",
+                             3.3f * 11.0f / 4095.0f, 0.0f);
+    sensors_.registerSensor(&battery);
+#else
+    // Catálogo por defecto genérico (otras boards)
+#if SEMA_USE_BME280
     static Bme280Sensor bme280("EXT", SEMA_PIN_I2C_SDA, SEMA_PIN_I2C_SCL);
+    sensors_.registerSensor(&bme280);
+#endif
+#if SEMA_USE_SHT40
     static Sht40Sensor sht40("INT", SEMA_PIN_I2C_SDA, SEMA_PIN_I2C_SCL);
-    static Ds18b20Sensor ds18b20("SOIL", SEMA_PIN_ONEWIRE, nullptr);  // pull-up 4,7 kΩ (README §12)
+    sensors_.registerSensor(&sht40);
+#endif
+#if SEMA_USE_DS18B20
+    static Ds18b20Sensor ds18b20("SOIL", SEMA_PIN_ONEWIRE, nullptr);
+    sensors_.registerSensor(&ds18b20);
+#endif
+#if SEMA_USE_BH1750
     static Bh1750Sensor bh1750("LUX", SEMA_PIN_I2C_SDA, SEMA_PIN_I2C_SCL);
+    sensors_.registerSensor(&bh1750);
+#endif
+#if SEMA_USE_AHT20
     static Aht20Sensor aht20("AUX", SEMA_PIN_I2C_SDA, SEMA_PIN_I2C_SCL);
+    sensors_.registerSensor(&aht20);
+#endif
     // Batería (ADC interno): divisor 11:1 para 12 V (README §37).
     static AdcSensor battery("BATT", SEMA_PIN_BATTERY_ADC, "voltage", "V",
                              3.3f * 11.0f / 4095.0f, 0.0f);
-    sensors_.registerSensor(&bme280);
-    sensors_.registerSensor(&sht40);
-    sensors_.registerSensor(&ds18b20);
-    sensors_.registerSensor(&bh1750);
-    sensors_.registerSensor(&aht20);
     sensors_.registerSensor(&battery);
+#endif
   } else {
     // D-0042: el catálogo de sensores viene de la configuración.
     for (const SensorSpec& spec : config_.get().sensors) {
@@ -361,6 +440,16 @@ void SemaCore::applyPublishers() {
                   config_.get().publishers.mqttTopic.c_str(),
                   config_.get().publishers.mqttUser.c_str(),
                   config_.get().publishers.mqttPass.c_str());
+
+#if SEMA_USE_WUNDERGROUND || SEMA_USE_WINDY || SEMA_USE_WEATHERCLOUD || SEMA_USE_OPENWEATHERMAP || SEMA_USE_THINGSPEAK || SEMA_USE_BLYNK || SEMA_USE_INFLUXDB
+  // Weather Aggregated Publisher (servicios meteorológicos externos)
+  if (config_.get().publishers.weatherAggregated.length() > 0) {
+    DynamicJsonDocument doc(4096);
+    if (!deserializeJson(doc, config_.get().publishers.weatherAggregated)) {
+      weatherAggregated_.configure(doc.as<JsonObject>());
+    }
+  }
+#endif
 }
 
 void SemaCore::loop() {

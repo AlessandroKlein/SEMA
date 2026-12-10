@@ -161,6 +161,7 @@ bool ConfigManager::serialize(String& out) const {
   doc["publishers"]["mqtt_topic"] = config_.publishers.mqttTopic;
   doc["publishers"]["mqtt_user"] = config_.publishers.mqttUser;
   doc["publishers"]["mqtt_pass"] = config_.publishers.mqttPass;
+  doc["publishers"]["weather_aggregated"] = config_.publishers.weatherAggregated;
   JsonArray rules = doc.createNestedArray("rules");
   for (const RuleSpec& r : config_.rules) {
     JsonObject o = rules.createNestedObject();
@@ -201,6 +202,7 @@ bool ConfigManager::serialize(String& out) const {
     o["unit"] = s.unit;
     o["scale"] = s.scale;
     o["offset"] = s.offset;
+    o["pcnt_unit"] = s.pcntUnit;
   }
   JsonArray gpio = doc.createNestedArray("gpio");
   for (const GpioSpec& g : config_.gpio) {
@@ -327,6 +329,7 @@ bool ConfigManager::parseInto(const String& in, Config& c) {
   c.publishers.mqttTopic = doc["publishers"]["mqtt_topic"] | "sema/measurement";
   c.publishers.mqttUser = doc["publishers"]["mqtt_user"] | "";
   c.publishers.mqttPass = doc["publishers"]["mqtt_pass"] | "";
+  c.publishers.weatherAggregated = doc["publishers"]["weather_aggregated"] | "";
   c.rules.clear();
   for (JsonObject o : doc["rules"].as<JsonArray>()) {
     RuleSpec r;
@@ -369,6 +372,7 @@ bool ConfigManager::parseInto(const String& in, Config& c) {
     s.unit = o["unit"] | "";
     s.scale = o["scale"] | 1.0f;
     s.offset = o["offset"] | 0.0f;
+    s.pcntUnit = o["pcnt_unit"] | 0;
     c.sensors.push_back(s);
   }
   c.gpio.clear();

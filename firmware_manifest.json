@@ -1,6 +1,6 @@
 {
   "name": "sema",
-  "version": "1.103.0",
+  "version": "1.104.0",
   "hw_version": "rev0",
   "config_schema_version": 1,
   "protocol_version": 1,
@@ -22,6 +22,15 @@
       "sha256": "16282da1406d4c8d5d1ef291e761d4dc076c602e58af05285ec1cc4f4da50f56",
       "filesystem": "sema_1.103.0_esp32-s3-8mb_littlefs.bin",
       "filesystem_sha256": "a7e9997adf1c8129d8e22cd4b71cbc4f76a9eea2a1a66f210fca988d4ef698ad"
+    },
+    {
+      "board": "esp32-wroom-w5500-4mb",
+      "chip": "esp32",
+      "flash_mb": 4,
+      "firmware": "sema_1.104.0_esp32-wroom-w5500-4mb.bin",
+      "sha256": "b69c6e53fa66c7683f9aeb3efba28d8dac7f62f7ba1db67ab0dd6872e0adf2bd",
+      "filesystem": "",
+      "filesystem_sha256": ""
     }
   ]
 }

@@ -74,6 +74,9 @@ struct PublishersConfig {
   String mqttTopic = "sema/measurement";
   String mqttUser;     // vacío = sin autenticación
   String mqttPass;
+  
+  // Weather Aggregated Publisher (servicios meteorológicos externos)
+  String weatherAggregated;  // JSON con config de Wunderground, Windy, Weathercloud, OWM, ThingSpeak, Blynk, InfluxDB
 };
 
 // Especificación de una regla de alarma (D-0059): configurable.
@@ -115,6 +118,7 @@ struct SensorSpec {
   String unit;       // unidad (p. ej. "V")
   float scale = 1.0f;
   float offset = 0.0f;
+  uint8_t pcntUnit = 0;  // unidad PCNT (0-7) para sensores PCNT
 };
 
 // Especificación de un pin GPIO standalone (entradas/salidas digitales).

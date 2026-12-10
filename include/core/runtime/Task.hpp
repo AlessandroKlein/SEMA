@@ -1,6 +1,8 @@
 #pragma once
 
 #include <cstdint>
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
 
 // =============================================================================
 // SEMA — Abstracción de tarea (semilla del Runtime Manager)
@@ -31,7 +33,7 @@ private:
   uint32_t stack_;
   uint32_t priority_;
   void* arg_;
-  void* handle_ = nullptr;
+  TaskHandle_t handle_ = nullptr;
 };
 
 }  // namespace sema
