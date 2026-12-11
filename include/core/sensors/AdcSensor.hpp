@@ -15,7 +15,9 @@ namespace sema {
 class AdcSensor : public base::Sensor {
 public:
   AdcSensor(const char* id, uint8_t pin, const char* channel,
-            const char* unit, float scale, float offset);
+            const char* unit, float scale, float offset,
+            uint8_t samples = 16,
+            const String& filterConfig = "");  // JSON config: {"type":"moving_average","window":5}
 
   const char* id() const override;
   const char* model() const override;
@@ -25,6 +27,11 @@ public:
   uint8_t measure(base::Measurement out[], uint8_t max) override;
   bool healthy() const override;
 
+  void setSamples(uint8_t n) { samples_ = n; }
+  uint8_t samples() const { return samples_; }
+  void setFilterConfig(const String& config) { filterConfig_ = config; }
+  const String& filterConfig() const { return filterConfig_; }
+
 private:
   const char* id_;
   uint8_t pin_;
@@ -32,8 +39,16 @@ private:
   const char* unit_;
   float scale_;
   float offset_;
+  uint8_t samples_;  // número de muestras para promedio
+  String filterConfig_;  // JSON config de filtro
   bool ok_ = false;
   uint32_t sequence_ = 0;
+  
+  // Buffer para moving average
+  float movingAvgBuffer_[32];
+  uint8_t movingAvgIndex_ = 0;
+  uint8_t movingAvgCount_ = 0;
+  uint8_t movingAvgWindow_ = 0;
 };
 
 }  // namespace sema

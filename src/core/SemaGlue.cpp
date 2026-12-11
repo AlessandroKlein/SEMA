@@ -33,6 +33,8 @@
 #include "core/sensors/I2cScanner.hpp"
 #include "core/sensors/SensorFactory.hpp"
 #include "core/sensors/Sht40Sensor.hpp"
+#include "core/SensorModule.hpp"
+#include "core/PublishersModule.hpp"
 
 namespace sema {
 namespace {
@@ -42,6 +44,11 @@ namespace {
 // ---------------------------------------------------------------------------
 DerivedCalculator g_derived;
 Forecast g_forecast;
+
+// Módulos registrados (singletons estáticos para persistir durante el ciclo de vida)
+// Se inicializan en domainInit() porque SemaCore::instance() no está disponible en tiempo estático
+SensorModule* g_sensorModule = nullptr;
+PublishersModule* g_publishersModule = nullptr;
 
 // ---------------------------------------------------------------------------
 // Catálogo de sensores por defecto (pines fijos del Board Profile).
@@ -111,6 +118,12 @@ void domainInit() {
     Serial.printf("I²C 0x%02X → %s\n", d.address,
                   d.model.length() > 0 ? d.model.c_str() : "desconocido");
   }
+  
+  // Registrar módulos en el ModuleRegistry
+  g_sensorModule = new SensorModule(base::SemaCore::instance());
+  g_publishersModule = new PublishersModule(base::SemaCore::instance());
+  base::SemaCore::instance().modules().registerModule(*g_sensorModule);
+  base::SemaCore::instance().modules().registerModule(*g_publishersModule);
 }
 
 // ---------------------------------------------------------------------------

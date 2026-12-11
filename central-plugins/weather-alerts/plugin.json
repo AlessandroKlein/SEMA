@@ -1,0 +1,30 @@
+{
+  "name": "weather-alerts",
+  "version": "1.0.0",
+  "description": "Genera alertas meteorológicas automáticas desde datos SEMA (temperatura alta/baja, viento fuerte, lluvia intensa, batería baja)",
+  "author": "Equipo SEMA",
+  "entry_point": "main:WeatherAlertsPlugin",
+  "hooks": [
+    "measurement.received",
+    "alarm.triggered",
+    "station.status_changed"
+  ],
+  "config_schema": {
+    "type": "object",
+    "properties": {
+      "threshold_temp_high": {"type": "number", "default": 35, "description": "Umbral temperatura alta (°C)"},
+      "threshold_temp_low": {"type": "number", "default": 0, "description": "Umbral temperatura baja (°C)"},
+      "threshold_wind_high": {"type": "number", "default": 20, "description": "Umbral viento fuerte (m/s)"},
+      "threshold_rain_high": {"type": "number", "default": 50, "description": "Umbral lluvia intensa (mm/h)"},
+      "threshold_battery_low": {"type": "number", "default": 11.5, "description": "Umbral batería baja (V)"},
+      "cooldown_seconds": {"type": "integer", "default": 3600, "description": "Tiempo mínimo entre alertas del mismo tipo (s)"},
+      "notification_channels": {
+        "type": "array",
+        "items": {"type": "string", "enum": ["webhook", "email", "mqtt", "log"]},
+        "default": ["webhook", "log"]
+      },
+      "webhook_url": {"type": "string", "format": "uri", "description": "URL para notificaciones webhook"}
+    },
+    "required": []
+  }
+}

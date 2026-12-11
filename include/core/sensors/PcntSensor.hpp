@@ -16,7 +16,8 @@ namespace sema {
 class PcntSensor : public base::Sensor {
 public:
   PcntSensor(const char* id, uint8_t pin, const char* channel,
-             const char* unit, float scale, uint8_t pcntUnit = 0);
+             const char* unit, float scale, uint8_t pcntUnit = 0,
+             uint32_t debounceUs = 1000);  // debounce en microsegundos (default 1ms)
 
   const char* id() const override;
   const char* model() const override;
@@ -26,6 +27,9 @@ public:
   uint8_t measure(base::Measurement out[], uint8_t max) override;
   bool healthy() const override;
 
+  void setDebounceUs(uint32_t us) { debounceUs_ = us; }
+  uint32_t debounceUs() const { return debounceUs_; }
+
 private:
   const char* id_;
   uint8_t pin_;
@@ -33,6 +37,7 @@ private:
   const char* unit_;
   float scale_;
   uint8_t pcntUnit_;
+  uint32_t debounceUs_;  // debounce en microsegundos
   bool ok_ = false;
   uint32_t sequence_ = 0;
   volatile uint32_t pulseCount_ = 0;

@@ -109,13 +109,13 @@ base::Sensor* SensorFactory::create(const base::SensorSpec& spec) {
 #if SEMA_USE_SENSOR_ADC
   if (spec.model == "ADC") {
     return new AdcSensor(spec.id.c_str(), spec.pin, spec.channel.c_str(),
-                         spec.unit.c_str(), spec.scale, spec.offset);
+                         spec.unit.c_str(), spec.scale, spec.offset, spec.samples, spec.filterConfig);
   }
 #endif
 #if SEMA_USE_SENSOR_PCNT
   if (spec.model == "PCNT") {
     return new PcntSensor(spec.id.c_str(), spec.pin, spec.channel.c_str(),
-                          spec.unit.c_str(), spec.scale);
+                          spec.unit.c_str(), spec.scale, 0, spec.debounceUs);
   }
 #endif
 #if SEMA_USE_SENSOR_VEML6075

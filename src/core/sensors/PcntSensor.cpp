@@ -5,8 +5,9 @@
 namespace sema {
 
 PcntSensor::PcntSensor(const char* id, uint8_t pin, const char* channel,
-                       const char* unit, float scale, uint8_t pcntUnit)
-    : id_(id), pin_(pin), channel_(channel), unit_(unit), scale_(scale), pcntUnit_(pcntUnit) {}
+                       const char* unit, float scale, uint8_t pcntUnit,
+                       uint32_t debounceUs)
+    : id_(id), pin_(pin), channel_(channel), unit_(unit), scale_(scale), pcntUnit_(pcntUnit), debounceUs_(debounceUs) {}
 
 const char* PcntSensor::id() const { return id_; }
 const char* PcntSensor::model() const { return "PCNT"; }
@@ -23,8 +24,8 @@ bool PcntSensor::begin() {
   attachInterruptArg(pin_, [](void* arg) {
     PcntSensor* self = static_cast<PcntSensor*>(arg);
     uint32_t now = micros();
-    // Debounce simple: ignorar pulsos muy cercanos (<1ms)
-    if (now - self->lastPulseTime_ > 1000) {
+    // Debounce configurable: ignorar pulsos muy cercanos
+    if (now - self->lastPulseTime_ > self->debounceUs_) {
       self->pulseCount_++;
       self->lastPulseTime_ = now;
     }
