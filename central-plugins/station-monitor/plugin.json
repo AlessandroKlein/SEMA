@@ -1,0 +1,30 @@
+{
+  "name": "station-monitor",
+  "version": "1.0.0",
+  "description": "Monitorea estado de estaciones SEMA (online/offline, salud, firmware, conectividad) y genera alertas de disponibilidad",
+  "author": "Equipo SEMA",
+  "entry_point": "main:StationMonitorPlugin",
+  "hooks": [
+    "station.status_changed",
+    "station.connected",
+    "station.disconnected",
+    "measurement.received",
+    "diagnostics.received"
+  ],
+  "config_schema": {
+    "type": "object",
+    "properties": {
+      "offline_timeout_seconds": {"type": "integer", "default": 300, "description": "Segundos sin datos para considerar offline"},
+      "health_check_interval": {"type": "integer", "default": 60, "description": "Intervalo de health check (s)"},
+      "firmware_notify_on_update": {"type": "boolean", "default": true, "description": "Notificar cuando hay firmware nuevo"},
+      "rssi_warning_threshold": {"type": "integer", "default": -80, "description": "Umbral RSSI para alerta de señal débil (dBm)"},
+      "heap_warning_threshold": {"type": "integer", "default": 50000, "description": "Umbral heap libre para alerta (bytes)"},
+      "notification_channels": {
+        "type": "array",
+        "items": {"type": "string", "enum": ["webhook", "email", "mqtt", "log"]},
+        "default": ["webhook", "log"]
+      },
+      "webhook_url": {"type": "string", "format": "uri", "description": "URL para notificaciones webhook"}
+    }
+  }
+}
