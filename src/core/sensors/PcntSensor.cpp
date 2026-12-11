@@ -5,8 +5,9 @@
 namespace sema {
 
 PcntSensor::PcntSensor(const char* id, uint8_t pin, const char* channel,
-                       const char* unit, float scale, uint8_t pcntUnit)
-    : id_(id), pin_(pin), channel_(channel), unit_(unit), scale_(scale), pcntUnit_(pcntUnit) {}
+                       const char* unit, float scale, uint8_t pcntUnit,
+                       uint32_t debounceUs)
+    : id_(id), pin_(pin), channel_(channel), unit_(unit), scale_(scale), pcntUnit_(pcntUnit), debounceUs_(debounceUs) {}
 
 const char* PcntSensor::id() const { return id_; }
 const char* PcntSensor::model() const { return "PCNT"; }
@@ -23,8 +24,8 @@ bool PcntSensor::begin() {
   attachInterruptArg(pin_, [](void* arg) {
     PcntSensor* self = static_cast<PcntSensor*>(arg);
     uint32_t now = micros();
-    // Debounce simple: ignorar pulsos muy cercanos (<1ms)
-    if (now - self->lastPulseTime_ > 1000) {
+    // Debounce configurable: ignorar pulsos muy cercanos
+    if (now - self->lastPulseTime_ > self->debounceUs_) {
       self->pulseCount_++;
       self->lastPulseTime_ = now;
     }
@@ -36,7 +37,7 @@ bool PcntSensor::begin() {
 
 bool PcntSensor::healthy() const { return ok_; }
 
-uint8_t PcntSensor::measure(Measurement out[], uint8_t max) {
+uint8_t PcntSensor::measure(base::Measurement out[], uint8_t max) {
   if (!ok_ || max < 1) {
     return 0;
   }
@@ -49,14 +50,14 @@ uint8_t PcntSensor::measure(Measurement out[], uint8_t max) {
   interrupts();
 
   const float value = count * scale_;
-  const uint32_t ts = nowEpoch();
+  const uint32_t ts = base::nowEpoch();
 
   out[0].sensorId = id_;
   out[0].channelId = channel_;
   out[0].measurement = channel_;
   out[0].value = value;
   out[0].unit = unit_;
-  out[0].quality = Quality::Valid;
+  out[0].quality = base::Quality::Valid;
   out[0].sequence = ++sequence_;
   out[0].timestamp = ts;
   return 1;

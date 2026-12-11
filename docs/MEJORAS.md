@@ -1,6 +1,6 @@
 # Mejoras y roadmap — SEMA
 
-> **Tipo:** Roadmap | **Estado:** Estable | **Fecha:** 2026-10-03 | **Versión:** 1.103.0
+> **Tipo:** Roadmap | **Estado:** Estable | **Fecha:** 2026-12-11 | **Versión:** 1.115.0
 
 Estado del desarrollo de SEMA. Las 9 fases provienen de `README.md` §104.
 Estado de cada ítem: ✅ hecho · 🔄 en curso/parcial · ⬜ pendiente.
@@ -13,9 +13,7 @@ Estado de cada ítem: ✅ hecho · 🔄 en curso/parcial · ⬜ pendiente.
 ```text
 ESP32 · Web · Configuración · NVS · Diagnóstico
 ```
-✅ esencial completa (v0.34.0): ConfigManager+NVS, Storage API, Capability/Runtime
-Manager, Scheduler, Web/REST `/api/v1`, WebSocket, mDNS, autenticación y OTA.
-Diagnóstico parcial.
+✅ esencial completa (v1.115.0): ConfigManager+NVS con migración schema, Storage API (LittleFS/SD/Flash backend), Capability/Runtime Manager, Scheduler, Web/REST `/api/v1`, WebSocket, mDNS, autenticación (API key + login web + RBAC), OTA con verificación SHA-256 y firma ECDSA. Diagnóstico completo (health monitor, tasks, endpoints `/api/v1/mdns`, `/api/v1/health/reset`, `/api/v1/health/reeval`).
 
 ### Fase 2 — Sensores básicos
 ```text
@@ -52,15 +50,14 @@ RS485 · Modbus · CAN
 ```text
 LoRa · Zigbee · Ethernet · MQTT · Servidor central
 ```
-🔄 MQTT (publicador), LoRa, Zigbee y Ethernet listos; Servidor central pendiente
-(fuera de alcance, proyecto separado).
+✅ MQTT (publicador), LoRa, Zigbee y Ethernet listos; Servidor central pendiente
+(fuera de alcance, proyecto separado). Agregado driver MAX14830 (UART por SPI) y SC18IS602B (I2C por SPI).
 
 ### Fase 8 — Energía
 ```text
 Panel solar · Batería · Medición energética · Deep Sleep
 ```
-🔄 (v0.34.0): batería por ADC, perfiles energéticos, deep sleep (timer RTC) y
-wake-up por lluvia. Falta gestión de carga/MPPT del panel solar.
+✅ (v1.115.0): batería por ADC con filtro moving average, perfiles energéticos (Performance/Normal/LowPower/UltraLowPower), deep sleep automático con timer RTC y wake-up por GPIO (pluviómetro). PowerManager completo con capacidades ULP/Touch/WiFi/BT wake. Falta gestión de carga/MPPT del panel solar.
 
 ### Fase 9 — Plataforma distribuida
 ```text
@@ -79,26 +76,26 @@ Múltiples SEMA · Nodos remotos · Servidor central · Históricos · Mapas · 
 | Web local | ✅ |
 | API | ✅ |
 | Dashboard modular | ✅ (estado, histórico, gráfico y edición de config) |
-| Sistema de módulos | 🔄 (interfaz + registro; sin módulos reales) |
+| Sistema de módulos | ✅ (interfaz + registro + SensorModule + PublishersModule) |
 | Sistema de sensores | ✅ |
 | Catálogo de sensores | ✅ (configurable vía factoría) |
 | Detección I²C | ✅ |
 | Detección 1-Wire | ✅ (multi-dispositivo en el bus) |
 | Configuración GPIO | ✅ (entradas/salidas + API `/api/v1/gpio`) |
-| Configuración ADC | ✅ (AdcSensor configurable vía `sensors[]`) |
+| Configuración ADC | ✅ (AdcSensor configurable vía `sensors[]` con filtro moving average) |
 | MCP23017 / 74HC595 / 74HC165 | ✅ |
 | RS485 / Modbus RTU / CAN | ✅ |
 | LoRa / Zigbee | ✅ |
-| Medición energética | 🔄 (batería por ADC) |
+| Medición energética | ✅ (batería por ADC con moving average, perfiles, deep sleep + rain wakeup) |
 | Almacenamiento | ✅ |
 | Histórico | ✅ |
 | Alarmas | ✅ |
-| Diagnóstico | 🔄 (health monitor + endpoints) |
+| Diagnóstico | ✅ (health monitor + endpoints mdns/health/reset/reeval) |
 | Calibración | ✅ (configurable por canal) |
 | Validación de configuración | ✅ |
 | Backup / Importación / Exportación | ✅ (GET/POST `/backup`) |
-| OTA | ✅ |
-| Seguridad | 🔄 (api_key + server_key + login web + rate limiting) |
+| OTA | ✅ (SHA-256 + firma ECDSA) |
+| Seguridad | ✅ (api_key + server_key + login web + rate limiting + RBAC + OTA signed) |
 | Watchdog | ✅ |
 | Documentación | ✅ |
 
@@ -111,8 +108,15 @@ Múltiples SEMA · Nodos remotos · Servidor central · Históricos · Mapas · 
 | Servidor Central | — | Fuera del alcance de SEMA (proyecto separado); SEMA se conecta con `server_key` |
 | Expansión GPIO (MCP23017/ADS1115) | ✅ | Fase 3 |
 | Buses industriales (RS485/CAN) | ✅ | Fase 6 |
-| LoRa / Zigbee | ✅ | Fase 7 |
+| LoRa / Zigbee | ✅ | Fase 7 (MAX14830 UART por SPI, SC18IS602B I2C por SPI) |
 | Rayos (AS3935) / CO / Radiación | ✅ | Fases 4/5 |
+| ConfigManager::migrate() | ✅ | Migración schema version |
+| HistoryStore backends | ✅ | LittleFS/SD/Flash |
+| HistoryStore::prune() | ✅ | Programado cada hora |
+| Filtros ADC/PCNT | ✅ | debounceUs, samples, filterConfig |
+| Módulos reales | ✅ | SensorModule, PublishersModule |
+| Firmware firmado OTA | ✅ | ECDSA/P-256 |
+| RBAC API | ✅ | viewer/operator/admin/central_server |
 
 ---
 
