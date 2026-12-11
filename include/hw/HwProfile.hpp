@@ -13,6 +13,8 @@
 //     -D BOARD_ESP32_C3        ESP32-C3 4 MB (RISC-V, esclavo mesh)
 //     -D BOARD_ESP32_S2        ESP32-S2 4 MB (Xtensa 1 núcleo, esclavo mesh)
 //     -D BOARD_ESP32_C6        ESP32-C6 8 MB (RISC-V, 802.15.4)
+//     -D BOARD_ESP32_WROOM_W5500 ESP32 clásico 4 MB + W5500 SPI (PCB custom)
+//     -D BOARD_ESP32_P4        ESP32-P4 32 MB (RISC-V, W5500 SPI)
 //
 //   Features (0 = no compilar; reduce firmware):
 //     -D SEMA_USE_ETHERNET=0  -D SEMA_USE_LORA=0  -D SEMA_USE_MODBUS=0
@@ -28,8 +30,8 @@
 //     -D SEMA_PINS_FROM_FILE=0   → pines configurables en runtime (web).
 // =============================================================================
 
-#if !defined(BOARD_ESP32_WROOM) && !defined(BOARD_ESP32_S3) && !defined(BOARD_ESP32_WROOM32U) && !defined(BOARD_ESP32_P4) && !defined(BOARD_ESP32_C6) && !defined(BOARD_ESP32_C3) && !defined(BOARD_ESP32_S2)
-#error "Define BOARD_ESP32_WROOM, BOARD_ESP32_WROOM32U, BOARD_ESP32_S3, BOARD_ESP32_C3, BOARD_ESP32_S2, BOARD_ESP32_P4 o BOARD_ESP32_C6 en build_flags"
+#if !defined(BOARD_ESP32_WROOM) && !defined(BOARD_ESP32_S3) && !defined(BOARD_ESP32_WROOM32U) && !defined(BOARD_ESP32_P4) && !defined(BOARD_ESP32_C6) && !defined(BOARD_ESP32_C3) && !defined(BOARD_ESP32_S2) && !defined(BOARD_ESP32_WROOM_W5500)
+#error "Define BOARD_ESP32_WROOM, BOARD_ESP32_WROOM32U, BOARD_ESP32_S3, BOARD_ESP32_C3, BOARD_ESP32_S2, BOARD_ESP32_P4, BOARD_ESP32_C6 o BOARD_ESP32_WROOM_W5500 en build_flags"
 #endif
 
 // --- Identidad de la board (para OTA / manifest) ---
@@ -73,6 +75,13 @@
 // Perfil experimental: la web local de configuración depende de WiFi.
 #define SEMA_BOARD_ID "esp32-p4-32mb"
 #define SEMA_FLASH_MB 32
+#define SEMA_BOARD_NATIVE_ETH 0
+#elif defined(BOARD_ESP32_WROOM_W5500)
+// ESP32 clásico con W5500 SPI Ethernet (PCB personalizada).
+// Pines fijos: I2C=21/22, DS18B20=27, MQ7=34, S12SD=35, PMS5003=UART(15/2),
+// WH-SP-WS01=36, WH-SP-WD=26, WH-SP-RG=25, W5500 CS=15, SD CS=4, LoRa CS=5
+#define SEMA_BOARD_ID "esp32-wroom-w5500"
+#define SEMA_FLASH_MB 4
 #define SEMA_BOARD_NATIVE_ETH 0
 #endif
 
@@ -175,6 +184,12 @@
 #define SEMA_ETH_SPI_SCK 18
 #define SEMA_ETH_SPI_MISO 19
 #define SEMA_ETH_SPI_MOSI 21
+#elif defined(BOARD_ESP32_WROOM_W5500)
+// PCB custom: VSPI (SPI2_HOST) con pines configurables por build_flags
+#define SEMA_ETH_SPI_HOST 1          // SPI2_HOST (VSPI)
+#define SEMA_ETH_SPI_SCK 18
+#define SEMA_ETH_SPI_MISO 19
+#define SEMA_ETH_SPI_MOSI 23
 #else
 #define SEMA_ETH_SPI_HOST 1          // SPI2_HOST (no usado: WROOM usa LAN8720A)
 #define SEMA_ETH_SPI_SCK 14
@@ -220,3 +235,119 @@
 
 #define SEMA_PIN_ETH_W5500_RST -1
 #define SEMA_PIN_ETH_W5500_IRQ 4
+
+// =============================================================================
+// Pines del PCB custom W5500 (sensores específicos)
+// =============================================================================
+// Solo se usan cuando SEMA_PINS_FROM_FILE=1 (variante PCB fija)
+#if defined(BOARD_ESP32_WROOM_W5500) && SEMA_PINS_FROM_FILE
+
+// I2C (BME280, SHT40, BH1750, AHT20, etc.)
+#define SEMA_PIN_I2C_SDA 21
+#define SEMA_PIN_I2C_SCL 22
+
+// OneWire (DS18B20)
+#define SEMA_PIN_ONEWIRE 27
+
+// ADC (MQ-7 CO, S12SD UV, Batería)
+#define SEMA_PIN_MQ7_ADC 34
+#define SEMA_PIN_UV_ADC 35
+#define SEMA_PIN_BATTERY_ADC 36
+
+// UART (PMS5003)
+#define SEMA_PIN_PMS5003_TX 15
+#define SEMA_PIN_PMS5003_RX 2
+
+// Wind speed (PCNT)
+#define SEMA_PIN_WIND_SPEED 36
+
+// Wind direction (ADC)
+#define SEMA_PIN_WIND_DIR 26
+
+// Rain gauge (PCNT/EXT0 wake)
+#define SEMA_PIN_RAIN 25
+
+// W5500 SPI
+#define SEMA_PIN_ETH_W5500_CS 15
+#define SEMA_PIN_ETH_W5500_RST 5
+#define SEMA_PIN_ETH_W5500_IRQ 4
+
+// SD card SPI
+#define SEMA_PIN_SD_CS 4
+
+// LoRa SPI
+#define SEMA_PIN_LORA_CS 5
+
+#endif  // BOARD_ESP32_WROOM_W5500 && SEMA_PINS_FROM_FILE
+
+// =============================================================================
+// Pines configurables por web (SEMA_PINS_FROM_FILE=0)
+// =============================================================================
+// Cuando SEMA_PINS_FROM_FILE=0, estos valores son defaults que pueden
+// sobrescribirse desde la web. El usuario debe conectar físicamente los sensores
+// a los pines configurados.
+#if !SEMA_PINS_FROM_FILE
+
+// I2C (BME280, SHT40, BH1750, AHT20, etc.)
+#define SEMA_PIN_I2C_SDA 21
+#define SEMA_PIN_I2C_SCL 22
+
+// OneWire (DS18B20)
+#define SEMA_PIN_ONEWIRE 27
+
+// ADC (MQ-7 CO, S12SD UV, Batería)
+#define SEMA_PIN_MQ7_ADC 34
+#define SEMA_PIN_UV_ADC 35
+#define SEMA_PIN_BATTERY_ADC 36
+
+// UART (PMS5003)
+#define SEMA_PIN_PMS5003_TX 15
+#define SEMA_PIN_PMS5003_RX 2
+
+// Wind speed (PCNT)
+#define SEMA_PIN_WIND_SPEED 36
+
+// Wind direction (ADC)
+#define SEMA_PIN_WIND_DIR 26
+
+// Rain gauge (PCNT/EXT0 wake)
+#define SEMA_PIN_RAIN 25
+
+// W5500 SPI (si aplica)
+#define SEMA_PIN_ETH_W5500_CS 15
+#define SEMA_PIN_ETH_W5500_RST 5
+#define SEMA_PIN_ETH_W5500_IRQ 4
+
+// SD card SPI
+#define SEMA_PIN_SD_CS 4
+
+// LoRa SPI
+#define SEMA_PIN_LORA_CS 5
+
+#endif  // !SEMA_PINS_FROM_FILE
+
+// =============================================================================
+// Validadores de pines (informativo, usado por la web)
+// =============================================================================
+// Lista de pines disponibles para cada interfaz. La web puede mostrar estos
+// como opciones válidas para que el usuario no asigne pines imposibles.
+// (Completar según need; por ahora básicos).
+
+// Pines ADC válidos (ESP32: 0, 2, 4, 12-15, 25-27, 32-39)
+#define SEMA_ADC_PINS "0,2,4,12,13,14,15,25,26,27,32,33,34,35,36,39"
+
+// Pines I2C válidos (cualquier GPIO con pull-up, excepto strapping)
+#define SEMA_I2C_PINS "21,22,18,19,23,25,26,27,32,33"
+
+// Pines OneWire válidos (cualquier GPIO)
+#define SEMA_ONEWIRE_PINS "27,4,5,12,13,14,15,16,17,18,19,21,22,23,25,26,32,33"
+
+// Pines PCNT válidos (0-31, algunos reservados)
+#define SEMA_PCNT_PINS "4,5,12,13,14,15,16,17,18,19,21,22,23,25,26,27,32,33"
+
+// Pines UART válidos (cualquier GPIO, TX: 0-31, RX: 0-31)
+#define SEMA_UART_TX_PINS "1,3,4,5,12,13,14,15,16,17,18,19,21,22,23,25,26,27,32,33"
+#define SEMA_UART_RX_PINS "0,3,4,5,12,13,14,15,16,17,18,19,21,22,23,25,26,27,32,33"
+
+// Pines SPI válidos (VSPI: 14,12,15,5 / FSPI: 14,12,13,15 / HSPI: 14,12,13,15)
+#define SEMA_SPI_PINS "14,12,15,5,13"

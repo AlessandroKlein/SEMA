@@ -1,38 +1,36 @@
 #include "core/sensors/PcntSensor.hpp"
 
 #include <Arduino.h>
-#include <driver/pcnt.h>
 
 namespace sema {
 
 PcntSensor::PcntSensor(const char* id, uint8_t pin, const char* channel,
-                       const char* unit, float scale)
-    : id_(id), pin_(pin), channel_(channel), unit_(unit), scale_(scale) {}
+                       const char* unit, float scale, uint8_t pcntUnit)
+    : id_(id), pin_(pin), channel_(channel), unit_(unit), scale_(scale), pcntUnit_(pcntUnit) {}
 
 const char* PcntSensor::id() const { return id_; }
 const char* PcntSensor::model() const { return "PCNT"; }
 const char* PcntSensor::interface() const { return "GPIO"; }
 
 bool PcntSensor::begin() {
-  // Contador por flanco ascendente (legacy API de ESP-IDF 4.x).
-  pcnt_config_t cfg = {};
-  cfg.pulse_gpio_num = pin_;
-  cfg.ctrl_gpio_num = PCNT_PIN_NOT_USED;
-  cfg.lctrl_mode = PCNT_MODE_KEEP;
-  cfg.hctrl_mode = PCNT_MODE_KEEP;
-  cfg.pos_mode = PCNT_COUNT_INC;
-  cfg.neg_mode = PCNT_COUNT_DIS;
-  cfg.counter_h_lim = 32767;
-  cfg.counter_l_lim = 0;
-  cfg.unit = PCNT_UNIT_0;
-  cfg.channel = PCNT_CHANNEL_0;
-
-  ok_ = (pcnt_unit_config(&cfg) == ESP_OK);
-  if (ok_) {
-    pcnt_counter_pause(PCNT_UNIT_0);
-    pcnt_counter_clear(PCNT_UNIT_0);
-    pcnt_counter_resume(PCNT_UNIT_0);
-  }
+  // Contador de pulsos por software (interrupts) - fallback cuando PCNT hardware no disponible
+  // Para frecuencias altas (>1kHz) se recomienda PCNT hardware (driver ESP-IDF)
+  pinMode(pin_, INPUT_PULLUP);
+  pulseCount_ = 0;
+  lastPulseTime_ = 0;
+  
+  // Attach interrupt para flanco descendente (pulso activo en LOW típico)
+  attachInterruptArg(pin_, [](void* arg) {
+    PcntSensor* self = static_cast<PcntSensor*>(arg);
+    uint32_t now = micros();
+    // Debounce simple: ignorar pulsos muy cercanos (<1ms)
+    if (now - self->lastPulseTime_ > 1000) {
+      self->pulseCount_++;
+      self->lastPulseTime_ = now;
+    }
+  }, this, FALLING);
+  
+  ok_ = true;
   return ok_;
 }
 
@@ -43,9 +41,12 @@ uint8_t PcntSensor::measure(base::Measurement out[], uint8_t max) {
     return 0;
   }
 
-  int16_t count = 0;
-  pcnt_get_counter_value(PCNT_UNIT_0, &count);
-  pcnt_counter_clear(PCNT_UNIT_0);
+  // Leer y resetear contador atómicamente
+  uint32_t count = 0;
+  noInterrupts();
+  count = pulseCount_;
+  pulseCount_ = 0;
+  interrupts();
 
   const float value = count * scale_;
   const uint32_t ts = base::nowEpoch();

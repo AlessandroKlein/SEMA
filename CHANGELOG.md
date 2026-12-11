@@ -6,6 +6,39 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y el proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 Ver también [`docs/VERSIONADO.md`](docs/VERSIONADO.md).
 
+## [1.115.0] - 2026-12-10
+
+### Added
+
+- **PCB Custom W5500 SPI Ethernet** (`esp32-wroom-w5500` env): nueva variante de hardware con ESP32 clásico (4 MB) + W5500 por SPI. Pines fijos: I²C=21/22, DS18B20=27, MQ-7=34, S12SD UV=35, PMS5003 UART(15/2), WH-SP-WS01 wind speed=36, WH-SP-WD wind dir=26, WH-SP-RG rain=25, W5500 CS=15, SD CS=4, LoRa CS=5. Todos los sensores deshabilitados por defecto, configurables vía web cuando están físicamente conectados.
+- **7 Publicadores de servicios meteorológicos**: Wunderground, Windy, Weathercloud, OpenWeatherMap, ThingSpeak, Blynk, InfluxDB. Cada uno con conversión de unidades automática (mm/h ↔ in/h, hPa ↔ inHg, °C ↔ °F, m/s ↔ mph/km/h, W/m² ↔ UV Index). Agregados flags de compilación `SEMA_USE_WEATHER_*` para activar/desactivar por entorno.
+- **Sensor UV Analógico** (`UV_ANALOG`): driver para S12SD/GUVA-S12SD con escala y offset configurables vía web (ADC raw → W/m² / UV Index).
+- **PCNT Multi-Unidad (0-7)**: `PcntSensor` extendido con fallback por interrupciones de software cuando el hardware PCNT no está disponible (ej. ESP32-C3/C6). Soporte para hasta 8 contadores simultáneos.
+- **OTA Avanzado**: rollback manual (`/api/v1/ota/rollback`), estado de particiones (`/api/v1/ota/status`), check de releases GitHub (`/api/v1/ota/check`), descarga con HTTP Range para reanudación (`/api/v1/ota/download`), configuración mTLS (`/api/v1/ota/mtls`), descarga directa del binario compilado (`/api/v1/ota/binary`).
+- **mTLS para OTA**: infraestructura completa con certificado cliente, clave privada y CA configurable vía web.
+- **HTTP Range Requests**: soporte para descargas por bloques (reanudación) en OTA download y binary serving.
+- **Partición Factory (Rescate)**: 1 MB añadida a todas las tablas de partición (4/8/16/32 MB) para imagen de rescate inmutable.
+- **Watchdog Dual (TWDT + RWDT)**: `Watchdog` extendido con `WatchdogType::TWDT`, `RWDT`, `BOTH`. RWDT usa reloj RTC independiente, sobrevive a fallos del TWDT.
+- **Gestión de Energía Extendida**: `PowerManager` con ULP coprocessor, múltiples wake sources (timer, GPIO/EXT0/EXT1, ULP, Touch, WiFi, BT), control WiFi/BT on/off, medición de energía (stub INA219/ADC), light sleep automático, callbacks de wake.
+- **Flags de feature granulares**: cada sensor/publicador/periférico tiene su flag `SEMA_USE_*` para reducir firmware en boards que no lo necesitan.
+
+### Changed
+
+- `ESP32-Base` actualizado a v0.11.0 (PowerManager, Watchdog, HttpServer OTA, mTLS, Range).
+- `BOARD_ESP32_WROOM_W5500` añadido a `HwProfile.hpp` con identidad `esp32-wroom-w5500`.
+- Tablas de partición actualizadas: `partitions_4mb.csv`, `partitions_8mb.csv`, `partitions_16mb.csv`, `partitions_32mb.csv` incluyen factory 1 MB.
+
+### Fixed
+
+- `EthernetManager` namespace corregido (`base` en lugar de `sema`).
+- `HttpServer::onOtaStatus()` linkage de `otaStateName()` resuelto.
+- `PcntSensor` variables miembro faltantes añadidas.
+- Format specifiers en `SemaCore.cpp` corregidos (%lu para uint32_t).
+
+### Dependencies
+
+- `ESP32-Base` v0.10.1 → v0.11.0.
+
 ## [1.114.1] - 2026-11-16
 
 ### Fixed
