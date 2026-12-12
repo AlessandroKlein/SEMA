@@ -58,11 +58,24 @@ MAJOR.MINOR.PATCH[-preRelease][+buildMeta]
 
 | Cambio | Número | Ejemplos del proyecto |
 |--------|:------:|----------------------|
-| Rompe compatibilidad (config, API, protocolo) | **MAJOR** | quitar/renombrar un endpoint, cambiar tópicos MQTT → **ver «¿Cuándo pasar a MAJOR?» abajo** |
-| Funcionalidad nueva retrocompatible | **MINOR** | `feat(...)`: nuevo endpoint, nuevo pool, nueva página web |
-| Corrección de errores | **PATCH** | `fix(...)`: bug de lectura, timeout mal calculado |
+| Rompe compatibilidad (config, API, protocolo) | **MAJOR** | quitar/renombrar un endpoint, cambiar tópicos MQTT, cambiar formato de telemetría sin migración |
+| Funcionalidad nueva retrocompatible | **MINOR** | `feat(...)`: nuevo endpoint, nuevo sensor, nueva página web, nuevos publicadores |
+| Corrección de errores | **PATCH** | `fix(...)`: bug de lectura, timeout mal calculado, race condition |
 | Solo documentación / comentarios | **ninguno** | un commit `docs:` no genera release |
-| Refactor sin cambio de comportamiento | **ninguno** o PATCH | depende de si el usuario nota algo |
+| Refactor sin cambio de comportamiento | **ninguno** | solo si el usuario no nota nada |
+
+### Resumen rápido (tu regla práctica)
+
+| Si el cambio es... | Incrementa |
+|-------------------|------------|
+| **Corrección de error (bug fix)** | **PATCH** (ej. `1.115.0` → `1.115.1`) |
+| **Nueva funcionalidad compatible** | **MINOR** (ej. `1.115.0` → `1.116.0`) |
+| **Cambio que rompe compatibilidad** | **MAJOR** (ej. `1.115.0` → `2.0.0`) |
+
+> **Regla de oro:** Solo incrementa UN número a la vez; los de la derecha vuelven a 0.
+> - `fix` → PATCH++
+> - `feat` compatible → MINOR++, PATCH=0
+> - `break` → MAJOR++, MINOR=0, PATCH=0
 
 ### Cuándo NO bumpear
 
