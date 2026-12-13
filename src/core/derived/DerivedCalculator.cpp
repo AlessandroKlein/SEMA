@@ -9,6 +9,8 @@ namespace sema {
 
 namespace {
 
+// ---- Helpers básicos ----
+
 float dewPoint(float tC, float rh) {
   const float a = 17.27f;
   const float b = 237.7f;
@@ -65,15 +67,84 @@ float barometricAltitude(float pressureHpa) {
   return 44330.0f * (1.0f - powf(pressureHpa / 1013.25f, 1.0f / 5.255f));
 }
 
+// ---- Nuevas fórmulas derivadas ----
+
+// Humedad absoluta (g/m³) a partir de T (°C) y RH (%)
+float absoluteHumidity(float tC, float rh) {
+  const float es = 0.6108f * expf(17.27f * tC / (tC + 237.3f));  // kPa
+  const float e = es * (rh / 100.0f);  // presión de vapor (kPa)
+  // AH = 216.7 * e / (T + 273.15)  [g/m³]
+  return 216.7f * e / (tC + 273.15f);
+}
+
+// Ratio de mezcla (g/kg) a partir de T, RH, P (hPa)
+float mixingRatio(float tC, float rh, float pHpa) {
+  const float es = 0.6108f * expf(17.27f * tC / (tC + 237.3f));  // kPa
+  const float e = es * (rh / 100.0f);  // kPa
+  const float p = pHpa / 10.0f;  // kPa
+  // w = 0.622 * e / (p - e)  [kg/kg]
+  const float w = 0.622f * e / (p - e);
+  return w * 1000.0f;  // g/kg
+}
+
+// Entalpía (kJ/kg) a partir de T, RH, P
+float enthalpy(float tC, float rh, float pHpa) {
+  const float w = mixingRatio(tC, rh, pHpa) / 1000.0f;  // kg/kg
+  // h = 1.006 * T + w * (2501 + 1.86 * T)  [kJ/kg]
+  return 1.006f * tC + w * (2501.0f + 1.86f * tC);
+}
+
+// Humidex (índice de humedad canadiense)
+float humidex(float tC, float rh) {
+  const float es = 0.6108f * expf(17.27f * tC / (tC + 237.3f));  // kPa
+  const float e = es * (rh / 100.0f);  // kPa
+  // H = T + 0.5555 * (e * 10 - 10)  [°C]  (e en hPa = kPa*10)
+  return tC + 0.5555f * (e * 10.0f - 10.0f);
+}
+
+// THI (Temperature-Humidity Index)
+float thi(float tC, float rh) {
+  // THI = 0.8*T + RH/100*(T - 14.4) + 46.4
+  return 0.8f * tC + (rh / 100.0f) * (tC - 14.4f) + 46.4f;
+}
+
+// Sensación térmica australiana (Steadman apparent temperature)
+float apparentTemperature(float tC, float rh, float windMs) {
+  const float es = 0.6108f * expf(17.27f * tC / (tC + 237.3f));
+  const float e = es * (rh / 100.0f);  // kPa
+  // AT = T + 0.33 * e*10 - 0.7 * wind - 4.0  [°C]
+  return tC + 0.33f * e * 10.0f - 0.7f * windMs - 4.0f;
+}
+
+// UVI desde VEML6075 (UVA/UVB en W/m²)
+float uviFromVeml6075(float uva, float uvb) {
+  // Aproximación VEML6075: UVI = (UVA * 0.001461 + UVB * 0.002591) / 2
+  return (uva * 0.001461f + uvb * 0.002591f) / 2.0f;
+}
+
+// ---- Quality propagation ----
+base::Quality deriveQuality(const std::vector<base::Measurement>& raw,
+                            const char* m1, const char* m2 = nullptr,
+                            const char* m3 = nullptr) {
+  base::Quality q = base::Quality::Valid;
+  for (const auto& m : raw) {
+    if (m.measurement == m1 || (m2 && m.measurement == m2) || (m3 && m.measurement == m3)) {
+      if (m.quality > q) q = m.quality;
+    }
+  }
+  return q;
+}
+
+// ---- Emit con quality ----
 void emit(std::vector<base::Measurement>& out, const char* measurement, float value,
-          const char* unit) {
+          const char* unit, base::Quality q = base::Quality::Valid) {
   base::Measurement m;
   m.sensorId = "DERIVED";
   m.channelId = measurement;
   m.measurement = measurement;
   m.value = value;
   m.unit = unit;
-  m.quality = base::Quality::Valid;
+  m.quality = q;
   m.timestamp = base::nowEpoch();
   out.push_back(m);
 }
@@ -138,7 +209,9 @@ float DerivedCalculator::convertUnit(float value, const String& measurement,
     return value;
   }
   if (measurement == "temperature" || measurement == "dew_point" ||
-      measurement == "heat_index" || measurement == "wind_chill") {
+      measurement == "heat_index" || measurement == "wind_chill" ||
+      measurement == "apparent_temperature" || measurement == "humidex" ||
+      measurement == "thi") {
     outUnit = "degF";
     return value * 9.0f / 5.0f + 32.0f;
   }
@@ -150,7 +223,8 @@ float DerivedCalculator::convertUnit(float value, const String& measurement,
     outUnit = "mph";
     return value * 2.23694f;
   }
-  if (measurement == "rain" || measurement == "precipitation") {
+  if (measurement == "rain" || measurement == "precipitation" ||
+      measurement == "rain_accumulated") {
     outUnit = "in";
     return value / 25.4f;
   }
@@ -162,6 +236,62 @@ float DerivedCalculator::convertUnit(float value, const String& measurement,
     outUnit = "ft";
     return value * 3.28084f;
   }
+  if (measurement == "light") {
+    outUnit = "fc";
+    return value / 10.764f;  // lux → foot-candles
+  }
+  if (measurement == "solar_radiation") {
+    outUnit = "BTU/ft2/h";
+    return value * 0.316998f;  // W/m² → BTU/ft²/h
+  }
+  if (measurement == "absolute_humidity") {
+    outUnit = "gr/ft3";
+    return value * 0.436996f;  // g/m³ → gr/ft³
+  }
+  if (measurement == "mixing_ratio") {
+    outUnit = "gr/lb";
+    return value * 7.000f;  // g/kg → gr/lb
+  }
+  if (measurement == "enthalpy") {
+    outUnit = "BTU/lb";
+    return value * 0.429923f;  // kJ/kg → BTU/lb
+  }
+  if (measurement == "wind_direction") {
+    outUnit = "deg";
+    return value;
+  }
+  if (measurement == "co2" || measurement == "eco2") {
+    outUnit = "ppm";
+    return value;
+  }
+  if (measurement == "pm25" || measurement == "pm10") {
+    outUnit = "ug/m3";
+    return value;
+  }
+  if (measurement == "tvoc") {
+    outUnit = "ppb";
+    return value;
+  }
+  if (measurement == "uva" || measurement == "uvb") {
+    outUnit = "W/m2";
+    return value;
+  }
+  if (measurement == "uvi") {
+    outUnit = "index";
+    return value;
+  }
+  if (measurement == "lightning_distance") {
+    outUnit = "mi";
+    return value / 1.60934f;
+  }
+  if (measurement == "vpd") {
+    outUnit = "kPa";
+    return value;
+  }
+  if (measurement == "aqi") {
+    outUnit = "index";
+    return value;
+  }
   return value;
 }
 
@@ -172,6 +302,7 @@ void DerivedCalculator::compute(const std::vector<base::Measurement>& raw,
 
   // --- Extrae las magnitudes crudas disponibles (sensor encendido). ---
   float t = NAN, rh = NAN, p = NAN, wind = NAN, rain = NAN, pm25 = NAN, pm10 = NAN;
+  float uva = NAN, uvb = NAN, solar = NAN;
   for (const base::Measurement& m : raw) {
     if (m.quality != base::Quality::Valid) continue;
     if (m.measurement == "temperature" && isnan(t)) t = m.value;
@@ -181,43 +312,96 @@ void DerivedCalculator::compute(const std::vector<base::Measurement>& raw,
     else if (m.measurement == "rain" && isnan(rain)) rain = m.value;
     else if (m.measurement == "pm25" && isnan(pm25)) pm25 = m.value;
     else if (m.measurement == "pm10" && isnan(pm10)) pm10 = m.value;
+    else if (m.measurement == "uva" && isnan(uva)) uva = m.value;
+    else if (m.measurement == "uvb" && isnan(uvb)) uvb = m.value;
+    else if (m.measurement == "solar_radiation" && isnan(solar)) solar = m.value;
   }
 
-  // --- Magnitudes derivadas (sólo con las entradas disponibles). ---
   String u;
+  
+  // --- Magnitudes derivadas básicas (t + rh) ---
   if (!isnan(t) && !isnan(rh)) {
-    emit(out, "dew_point", convertUnit(dewPoint(t, rh), "dew_point", "degC", imperial, u), u.c_str());
-    emit(out, "heat_index", convertUnit(heatIndexC(t, rh), "heat_index", "degC", imperial, u), u.c_str());
-    emit(out, "vpd", vpd(t, rh), "kPa");
+    const base::Quality q = deriveQuality(raw, "temperature", "humidity");
+    emit(out, "dew_point", convertUnit(dewPoint(t, rh), "dew_point", "degC", imperial, u), u.c_str(), q);
+    emit(out, "heat_index", convertUnit(heatIndexC(t, rh), "heat_index", "degC", imperial, u), u.c_str(), q);
+    emit(out, "vpd", vpd(t, rh), "kPa", q);
+    
+    // Humedad absoluta (g/m³)
+    emit(out, "absolute_humidity", convertUnit(absoluteHumidity(t, rh), "absolute_humidity", "g/m3", imperial, u), u.c_str(), q);
+    
+    // Humidex
+    emit(out, "humidex", convertUnit(humidex(t, rh), "humidex", "degC", imperial, u), u.c_str(), q);
+    
+    // THI
+    emit(out, "thi", convertUnit(thi(t, rh), "thi", "index", imperial, u), u.c_str(), q);
   }
+  
+  // --- t + wind ---
   if (!isnan(t) && !isnan(wind)) {
-    emit(out, "wind_chill", convertUnit(windChillC(t, wind), "wind_chill", "degC", imperial, u), u.c_str());
+    const base::Quality q = deriveQuality(raw, "temperature", "wind_speed");
+    emit(out, "wind_chill", convertUnit(windChillC(t, wind), "wind_chill", "degC", imperial, u), u.c_str(), q);
   }
+  
+  // --- p + t ---
   if (!isnan(p) && !isnan(t)) {
-    emit(out, "qnh", convertUnit(qnh(p, sys_.weather.altitude, t), "qnh", "hPa", imperial, u), u.c_str());
-    emit(out, "barometric_altitude", convertUnit(barometricAltitude(p), "barometric_altitude", "m", imperial, u), u.c_str());
+    const base::Quality q = deriveQuality(raw, "pressure", "temperature");
+    emit(out, "qnh", convertUnit(qnh(p, sys_.weather.altitude, t), "qnh", "hPa", imperial, u), u.c_str(), q);
+    emit(out, "barometric_altitude", convertUnit(barometricAltitude(p), "barometric_altitude", "m", imperial, u), u.c_str(), q);
   }
+  
+  // --- t + rh + p ---
+  if (!isnan(t) && !isnan(rh) && !isnan(p)) {
+    const base::Quality q = deriveQuality(raw, "temperature", "humidity", "pressure");
+    // Ratio de mezcla (g/kg)
+    emit(out, "mixing_ratio", convertUnit(mixingRatio(t, rh, p), "mixing_ratio", "g/kg", imperial, u), u.c_str(), q);
+    // Entalpía (kJ/kg)
+    emit(out, "enthalpy", convertUnit(enthalpy(t, rh, p), "enthalpy", "kJ/kg", imperial, u), u.c_str(), q);
+  }
+  
+  // --- t + rh + wind ---
+  if (!isnan(t) && !isnan(rh) && !isnan(wind)) {
+    const base::Quality q = deriveQuality(raw, "temperature", "humidity", "wind_speed");
+    // Sensación térmica australiana (Steadman)
+    emit(out, "apparent_temperature", convertUnit(apparentTemperature(t, rh, wind), "apparent_temperature", "degC", imperial, u), u.c_str(), q);
+  }
+  
+  // --- UVI desde VEML6075 ---
+  if (!isnan(uva) && !isnan(uvb)) {
+    const base::Quality q = deriveQuality(raw, "uva", "uvb");
+    emit(out, "uvi", convertUnit(uviFromVeml6075(uva, uvb), "uvi", "index", imperial, u), u.c_str(), q);
+  }
+  
+  // --- AQI ---
   if (!isnan(pm25)) {
-    emit(out, "aqi", aqiFromPm25(pm25), "index");
+    const base::Quality q = deriveQuality(raw, "pm25");
+    emit(out, "aqi", aqiFromPm25(pm25), "index", q);
   }
 
   // --- Tasa de lluvia y acumulado (PCNT con channel "rain", mm). ---
+  // FIX: rainTotal_ debe acumular solo el incremento, no el valor total
   if (!isnan(rain) && hasRaw(raw, "rain")) {
-    rainTotal_ += rain;
+    const base::Quality q = deriveQuality(raw, "rain");
+    // Calcular incremento desde la última lectura
+    if (lastRainRaw_ > 0.0f && rain >= lastRainRaw_) {
+      rainTotal_ += (rain - lastRainRaw_);  // Solo el incremento
+    }
+    lastRainRaw_ = rain;
+    
     const uint32_t ts = base::nowEpoch();
     float rate = 0.0f;
     if (lastRainTs_ != 0 && ts > lastRainTs_) {
-      rate = rain / ((ts - lastRainTs_) / 3600.0f);  // mm/h
+      rate = (rain - lastRainRaw_) / ((ts - lastRainTs_) / 3600.0f);  // mm/h
     }
     lastRainTs_ = ts;
-    emit(out, "rain_rate", convertUnit(rate, "rain_rate", "mm/h", imperial, u), u.c_str());
-    emit(out, "rain_accumulated", convertUnit(rainTotal_, "rain", "mm", imperial, u), u.c_str());
+    
+    emit(out, "rain_rate", convertUnit(rate, "rain_rate", "mm/h", imperial, u), u.c_str(), q);
+    emit(out, "rain_accumulated", convertUnit(rainTotal_, "rain_accumulated", "mm", imperial, u), u.c_str(), q);
   }
 
   // --- Dirección de viento (veleta WH-SP-WD por tabla de resistencias). ---
   if (sys_.weather.windDirectionPin != 0) {
     const uint16_t adc = analogRead(sys_.weather.windDirectionPin);
-    emit(out, "wind_direction", windDirection(adc, sys_), "deg");
+    emit(out, "wind_direction", windDirection(adc, sys_), "deg", base::Quality::Valid);
   }
 }
 

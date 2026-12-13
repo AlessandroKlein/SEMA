@@ -24,7 +24,7 @@
 #include "core/Time.hpp"
 #include "core/alarms/RuleEngine.hpp"
 #include "core/derived/DerivedCalculator.hpp"
-#include "core/prediction/Forecast.hpp"
+#include "core/prediction/ForecastEngine.hpp"
 #include "core/sensors/AdcSensor.hpp"
 #include "core/sensors/Aht20Sensor.hpp"
 #include "core/sensors/Bh1750Sensor.hpp"
@@ -33,6 +33,7 @@
 #include "core/sensors/I2cScanner.hpp"
 #include "core/sensors/SensorFactory.hpp"
 #include "core/sensors/Sht40Sensor.hpp"
+#include "core/sensors/SemaSensorFactory.hpp"
 #include "core/SensorModule.hpp"
 #include "core/PublishersModule.hpp"
 
@@ -43,7 +44,7 @@ namespace {
 // Estado de dominio (la base ya no posee derived_ ni forecast_).
 // ---------------------------------------------------------------------------
 DerivedCalculator g_derived;
-Forecast g_forecast;
+ForecastEngine g_forecastEngine;
 
 // Módulos registrados (singletons estáticos para persistir durante el ciclo de vida)
 // Se inicializan en domainInit() porque SemaCore::instance() no está disponible en tiempo estático
@@ -89,7 +90,7 @@ void registerDefaultCalibrations(base::SensorManager& sensors) {
 }
 
 base::Sensor* createSensor(const base::SensorSpec& spec) {
-  return SensorFactory::create(spec);
+  return sema::SemaSensorFactory::instance().create(spec);
 }
 
 void derivedConfigure(const base::SystemConfig& sys) {
@@ -107,7 +108,15 @@ void computeDerived(std::vector<base::Measurement>& measurements) {
 }
 
 void forecastAddSample(const char* measurement, uint32_t timestamp, float value) {
-  g_forecast.addSample(measurement, timestamp, value);
+  g_forecastEngine.addSample(measurement, timestamp, value);
+}
+
+base::IForecast* getForecast() {
+  return &g_forecastEngine;
+}
+
+void periodicHourly() {
+  g_forecastEngine.saveState();
 }
 
 void domainInit() {
@@ -118,6 +127,9 @@ void domainInit() {
     Serial.printf("I²C 0x%02X → %s\n", d.address,
                   d.model.length() > 0 ? d.model.c_str() : "desconocido");
   }
+  
+  // Cargar estado de pronóstico desde NVS
+  g_forecastEngine.loadState();
   
   // Registrar módulos en el ModuleRegistry
   g_sensorModule = new SensorModule(base::SemaCore::instance());
@@ -131,31 +143,23 @@ void domainInit() {
 // literal JS, sin `const TYPES=`/`const MEAS=` ni `;`: la base los inyecta).
 // ---------------------------------------------------------------------------
 String sensorCatalogJson() {
-  return String(R"js([
- {m:'BME280',name:'BME280',i:'i2c',d:'Temperatura, humedad y presión barométrica (I²C).'},
- {m:'BMP280',name:'BMP280',i:'i2c',d:'Presión barométrica y temperatura (I²C).'},
- {m:'SHT40',name:'SHT40',i:'i2c',d:'Temperatura y humedad (I²C).'},
- {m:'SHT31',name:'SHT31',i:'i2c',d:'Temperatura y humedad (I²C).'},
- {m:'AHT20',name:'AHT20',i:'i2c',d:'Temperatura y humedad (I²C).'},
- {m:'AHT10',name:'AHT10',i:'i2c',d:'Temperatura y humedad (I²C, addr 0x38).'},
- {m:'BH1750',name:'BH1750',i:'i2c',d:'Luz ambiente en lux (I²C).'},
- {m:'VEML6075',name:'VEML6075',i:'i2c',d:'Luz ultravioleta UVA y UVB (I²C).'},
- {m:'SCD30',name:'SCD30',i:'i2c',d:'CO₂, temperatura y humedad (I²C).'},
- {m:'SGP30',name:'SGP30',i:'i2c',d:'Calidad de aire: CO₂ y TVOC (I²C).'},
- {m:'ADS1115',name:'ADS1115',i:'i2c',d:'ADC externo 16 bits por I²C (4 canales A0-A3). Los canales se eligen desde cada sensor analógico.'},
- {m:'AS3935',name:'AS3935',i:'i2c',d:'Detector de rayos / relámpagos (I²C).'},
- {m:'DS18B20',name:'DS18B20',i:'1w',d:'Temperatura por bus 1-Wire (Dallas).',multi:true},
- {m:'ADC',name:'Veleta',i:'ana',ch:'wind_direction',d:'Dirección del viento (veleta, entrada analógica).'},
- {m:'ADC',name:'Batería',i:'ana',ch:'voltage',d:'Tensión de batería (entrada analógica).'},
- {m:'PCNT',name:'Anemómetro',i:'pulse',ch:'wind_speed',d:'Velocidad del viento (contador de pulsos).'},
- {m:'PCNT',name:'Pluviómetro',i:'pulse',ch:'rain',d:'Lluvia (contador de pulsos).'},
- {m:'PMS5003',name:'PMS5003',i:'uart',d:'Partículas PM1/PM2.5/PM10 (UART).'},
- {m:'CO',name:'CO',i:'ana',d:'Monóxido de carbono (analógico).'},
- {m:'SOLAR',name:'SOLAR',i:'ana',d:'Radiación solar (analógico).'},
- {m:'CCS811',name:'CCS811',i:'i2c',d:'Calidad de aire: CO₂ equivalente (eCO₂) y TVOC (I²C).'},
- {m:'HDC1080',name:'HDC1080',i:'i2c',d:'Temperatura y humedad (I²C).'},
- {m:'S12SD',name:'S12SD (UV)',i:'ana',d:'Radiación ultravioleta UVI (analógico).'}
-])js");
+  uint8_t count = 0;
+  const base::SensorModelInfo* catalog = sema::SemaSensorFactory::instance().getModelCatalog(count);
+  
+  String result = "[";
+  for (uint8_t i = 0; i < count; ++i) {
+    const auto& m = catalog[i];
+    if (i > 0) result += ",";
+    result += "{m:'" + String(m.model) + "',name:'" + String(m.displayName) + 
+              "',i:'" + String(m.interface) + "',d:'" + String(m.description) + "'";
+    if (m.multiChannel) result += ",multi:true";
+    if (m.defaultI2CAddr != 0) result += ",addr:'0x" + String(m.defaultI2CAddr, HEX) + "'";
+    if (m.configurableAddr) result += ",configAddr:true";
+    if (m.measures && strlen(m.measures) > 0) result += ",meas:'" + String(m.measures) + "'";
+    result += "}";
+  }
+  result += "]";
+  return result;
 }
 
 String measurementLabelsJson() {
@@ -167,7 +171,9 @@ String measurementLabelsJson() {
  voltage:['Batería','Tensión de batería (V)'],solar_radiation:['Solar','Radiación solar (W/m²)'],clock:['Reloj','Hora actual'],
  dew_point:['Rocío','Punto de rocío'],heat_index:['Índice calor','Sensación térmica por humedad'],wind_chill:['Sensación','Sensación térmica por viento'],
  qnh:['QNH','Presión a nivel del mar'],vpd:['VPD','Déficit de presión de vapor'],aqi:['AQI','Índice de calidad del aire'],
- barometric_altitude:['Altitud','Altitud barométrica'],rain_rate:['Lluvia/h','Tasa de lluvia (mm/h)'],rain_accumulated:['Lluvia ac.','Lluvia acumulada']
+ barometric_altitude:['Altitud','Altitud barométrica'],rain_rate:['Lluvia/h','Tasa de lluvia (mm/h)'],rain_accumulated:['Lluvia ac.','Lluvia acumulada'],
+ absolute_humidity:['Hum. Abs.','Humedad absoluta (g/m³)'],mixing_ratio:['Ratio Mezcla','Ratio de mezcla (g/kg)'],enthalpy:['Entalpía','Entalpía del aire húmedo (kJ/kg)'],
+ humidex:['Humidex','Índice Humidex'],thi:['THI','Índice Temperatura-Humedad'],apparent_temperature:['Sens. Térm.','Sensación térmica (Steadman)']
 })js");
 }
 
@@ -303,11 +309,11 @@ String sensorsJson(const base::SemaCore& core, bool imperial) {
   return out;
 }
 
-// /api/v1/forecast — predicciones temperatura/humedad/lluvia a 3/6/12/24 h.
+// /api/v1/forecast — predicciones 9 magnitudes a 3/6/12/24 h.
 String forecastJson() {
-  DynamicJsonDocument doc(1024);
+  DynamicJsonDocument doc(2048);
   JsonArray arr = doc.createNestedArray("predictions");
-  const char* mags[] = {"temperature", "humidity", "rain"};
+  const char* mags[] = {"temperature", "humidity", "pressure", "wind_speed", "wind_direction", "rain", "co2", "pm25", "pm10"};
   const uint32_t horizons[] = {3, 6, 12, 24};
   for (const char* m : mags) {
     JsonObject o = arr.createNestedObject();
@@ -315,7 +321,7 @@ String forecastJson() {
     JsonArray hz = o.createNestedArray("horizons");
     for (uint32_t h : horizons) {
       float value = 0.0f, confidence = 0.0f;
-      const bool ok = g_forecast.predict(m, h, value, confidence);
+      const bool ok = g_forecastEngine.predict(m, h, value, confidence);
       JsonObject p = hz.createNestedObject();
       p["hours"] = h;
       p["available"] = ok;
@@ -385,6 +391,8 @@ void registerDomainHooks() {
   h.derivedConfigure = derivedConfigure;
   h.computeDerived = computeDerived;
   h.forecastAddSample = forecastAddSample;
+  h.getForecast = getForecast;
+  h.periodicHourly = periodicHourly;
   h.domainInit = domainInit;
   h.sensorCatalogJson = sensorCatalogJson;
   h.measurementLabelsJson = measurementLabelsJson;

@@ -42,6 +42,10 @@
 #define SEMA_USE_SENSOR_AHT20 1
 #endif
 
+#ifndef SEMA_USE_SENSOR_AHT10
+#define SEMA_USE_SENSOR_AHT10 1
+#endif
+
 #ifndef SEMA_USE_SENSOR_ADC
 #define SEMA_USE_SENSOR_ADC 1
 #endif

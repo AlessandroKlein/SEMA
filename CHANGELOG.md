@@ -6,6 +6,38 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y el proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 Ver también [`docs/VERSIONADO.md`](docs/VERSIONADO.md).
 
+## [1.116.0] - 2026-12-13
+
+### Added
+
+- **Configuración maestra unificada (`config_master.h`)**: Archivo único para pines, direcciones I²C, feature flags y validaciones compile-time. Validaciones de colisión de pines y direcciones I²C con `static_assert` que fallan en compilación si hay conflictos. Template `config_master.h.template` en ESP32-Base para que proyectos consumidores (Invernadero, etc.) copien y adapten.
+- **SensorFactory universal en ESP32-Base**: Patrón `base::SensorFactoryBase<DomainFactory>` + interfaz `base::IDomainSensorFactory` con catálogo de modelos, validación de specs individuales y de grupos mutuamente excluyentes (BME280/BMP280, SHT31/SHT40, AHT10/AHT20). SEMA implementa `SemaSensorFactory` con catálogo dinámico para web.
+- **IForecast interface en ESP32-Base**: Interfaz genérica `base::IForecast` con 9 magnitudes (temperature, humidity, pressure, wind_speed, wind_direction, rain, co2, pm25, pm10), persistencia NVS opcional, hook `periodicHourly` en `SemaCore` para guardado automático.
+- **ForecastEngine mejorado en SEMA**: 9 magnitudes, modelos específicos por magnitud (tendencia + diurno + residual AR(1) para temp/hum/pressure, persistencia + Weibull para viento, media circular para dirección, decaimiento estacional 6h para lluvia), confianza bayesiana basada en varianza residual, persistencia NVS.
+- **DerivedCalculator extensiones**: Nuevas magnitudes derivadas: `absolute_humidity` (g/m³), `mixing_ratio` (g/kg), `enthalpy` (kJ/kg), `humidex`, `thi`, `apparent_temperature` (Steadman), `uvi` desde VEML6075 (UVA/UVB). Propagación de `Quality` de entradas a derivadas. Fix crítico en `rain_accumulated` (acumula solo incremento, no valor total). `convertUnit` completado para todas las magnitudes (light→fc, solar_radiation→BTU/ft²/h, absolute_humidity→gr/ft³, mixing_ratio→gr/lb, enthalpy→BTU/lb, lightning_distance→mi, etc.).
+- **Validación compile-time de sensores mutuamente excluyentes**: `SemaSensorFactory::validateSensorGroup()` detecta BME280+BMP280, SHT31+SHT40, AHT10+AHT20 y colisiones I²C en configuración completa.
+- **Script de validación pre-build**: `scripts/validate_config_master.py` en ESP32-Base integrable en `platformio.ini` via `extra_scripts = pre:scripts/validate_config_master.py`.
+
+### Changed
+
+- **HwProfile.hpp simplificado**: Pines y flags mapeados desde `config_master.h`; código hardcodeado eliminado. Origen de pines único (`config_master.h`).
+- **ESP32-Base v0.12.0**: `config_master.h.template`, `SensorFactory.hpp`, `IForecast.hpp`, `core_hooks.h` (hook `getForecast`, `periodicHourly`), `validate_config_master.py`, `SemaCore` storage accessor, `scheduler` hourly task.
+- **catálogo web dinámico**: `sensorCatalogJson()` generado desde `SemaSensorFactory::getModelCatalog()`.
+- **`measurementLabelsJson` actualizado**: Incluye etiquetas para nuevas magnitudes derivadas.
+
+### Fixed
+
+- **Bug lluvia acumulada**: `rainTotal_` ahora suma solo incremento desde última lectura, no valor total del contador.
+- **Quality propagada**: Derivadas heredan peor `Quality` de sus entradas (antes siempre `Valid`).
+- **Conflictos I²C conocidos**: BME280/BMP280 (0x76/0x77), SHT31/SHT40 (0x44), AHT10/AHT20 (0x38), PCF8574/HDC1080 (0x40), PCF8574/AHT20 (0x38), MCP23017/SHT31/SHT40 (0x44), CCS811/SGP30 (0x58/0x5A), BME280/SHT31/SHT40 validados en `config_master.h` y `SemaSensorFactory`.
+- **`convertUnit` completado**: Todas las magnitudes soportadas (light, solar_radiation, absolute_humidity, mixing_ratio, enthalpy, apparent_temperature, humidex, thi, wind_direction, co2/eco2, pm25/pm10, tvoc, uva/uvb, uvi, lightning_distance, vpd, aqi).
+- **`strcmp` en IForecast**: Añadido `#include <cstring>`.
+- **`NAN` en ForecastEngine**: Reemplazado por `std::numeric_limits<float>::quiet_NaN()` con `<limits>`.
+
+### Dependencies
+
+- `ESP32-Base` v0.11.0 → v0.12.0.
+
 ## [1.115.0] - 2026-12-11
 
 ### Added

@@ -34,8 +34,9 @@ public:
 
 private:
   base::SystemConfig sys_;
-  float rainTotal_ = 0.0f;   // precipitación acumulada (mm)
-  uint32_t lastRainTs_ = 0;  // timestamp de la última muestra de lluvia
+  float rainTotal_ = 0.0f;      // precipitación acumulada (mm)
+  uint32_t lastRainTs_ = 0;     // timestamp de la última muestra de lluvia
+  float lastRainRaw_ = 0.0f;    // valor crudo anterior de lluvia (mm)
 };
 
 }  // namespace sema

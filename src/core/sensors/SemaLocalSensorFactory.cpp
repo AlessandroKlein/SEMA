@@ -1,4 +1,4 @@
-#include "core/sensors/SensorFactory.hpp"
+#include "core/sensors/SemaLocalSensorFactory.hpp"
 
 #include "core/sensors/SensorFlags.hpp"
 
