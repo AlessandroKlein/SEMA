@@ -92,9 +92,9 @@
 //   -D SEMA_ETH_PHY_W5500    → W5500 por SPI (ahorra pines; sin MAC nativa)
 // Sin flag: se usa el default de la board (SEMA_BOARD_NATIVE_ETH).
 #ifndef SEMA_NATIVE_ETH
-#if defined(SEMA_ETH_PHY_LAN8720A)
+#if defined(SEMA_ETH_PHY_LAN8720A) && SEMA_ETH_PHY_LAN8720A == 1
 #define SEMA_NATIVE_ETH 1
-#elif defined(SEMA_ETH_PHY_W5500)
+#elif defined(SEMA_ETH_PHY_W5500) && SEMA_ETH_PHY_W5500 == 1
 #define SEMA_NATIVE_ETH 0
 #else
 #define SEMA_NATIVE_ETH SEMA_BOARD_NATIVE_ETH
