@@ -15,9 +15,9 @@ En este orden, sin omitir pasos:
 2. **Bump de versión** semver: `feat` → MINOR, `fix` → PATCH, `BREAKING CHANGE` → MAJOR.
 3. **Actualizar `firmware_manifest.json`** con la versión nueva y el **SHA-256 real** del binario (si aplica).
 4. **Actualizar `CHANGELOG.md`** (Keep a Changelog: Added / Changed / Fixed / Removed).
-5. **Commit** con **Conventional Commits** (`feat(scope): descripción`). Un cambio lógico = un commit.
-6. **Tag + push** (`git tag -a vX.Y.Z` + `git push origin <rama> --tags`).
-7. **Crear release en GitHub** (`gh release create vX.Y.Z`), adjuntando artefactos (`.bin`, etc.).
+5. **Commit** con **Conventional Commits** (`feat(scope): descripción`). Un cambio lógico = un commit creado mediante `gh api`; actualizar `main` con `force:false`.
+6. **Release** con `gh release create vX.Y.Z --target <commit>`, adjuntando artefactos (`.bin`, etc.).
+7. **Verificar** tag, commit y SHA-256 de assets con `gh release view vX.Y.Z`.
 8. **Actualizar la documentación**: wiki del proyecto **y** el repositorio Docs unificado.
 
 > Regla de oro: **no dar por terminada una tarea de código sin release + wiki actualizados**.
@@ -29,7 +29,7 @@ En este orden, sin omitir pasos:
 - Seguir [`docs/ESTANDAR-DOCUMENTACION.md`](ESTANDAR-DOCUMENTACION.md).
 - Mantener actualizados: `README.md`, `CHANGELOG.md`, `IMPLEMENTACION.md`, `MEJORAS.md`.
 - Sincronizar la wiki (GitHub wiki o repo `Docs`) con los cambios de cada release.
-- **Verificar el build de docs localmente** (`mkdocs build` / `python -m mkdocs build`) antes de pushear al repo `Docs`, para no romper el deploy.
+- **Verificar el build de docs localmente** (`mkdocs build` / `python -m mkdocs build`) antes de publicar el repo `Docs` mediante `gh api`, para no romper el deploy.
 - Registrar los bloqueos/decisiones pendientes en `MEJORAS.md` (qué / por qué / cómo resolverlo).
 
 ---

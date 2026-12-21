@@ -106,7 +106,7 @@ private:
   bool predictWindDirection(uint32_t horizonHours, float& value, float& confidence);
   bool predictRain(uint32_t horizonHours, float& value, float& confidence);
   bool predictCO2(uint32_t horizonHours, float& value, float& confidence);
-  bool predictPM(uint32_t horizonHours, float& value, float& confidence);  // PM25/PM10
+  bool predictPM(Mag mag, uint32_t horizonHours, float& value, float& confidence);
 };
 
 }  // namespace sema

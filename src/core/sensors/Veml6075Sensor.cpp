@@ -38,7 +38,7 @@ uint8_t Veml6075Sensor::measure(base::Measurement out[], uint8_t max) {
   out[n].channelId = "uva";
   out[n].measurement = "uva";
   out[n].value = uva;
-  out[n].unit = "W/m2";
+  out[n].unit = "count";
   out[n].quality = base::Quality::Valid;
   out[n].sequence = ++sequence_;
   out[n].timestamp = ts;
@@ -48,7 +48,7 @@ uint8_t Veml6075Sensor::measure(base::Measurement out[], uint8_t max) {
   out[n].channelId = "uvb";
   out[n].measurement = "uvb";
   out[n].value = uvb;
-  out[n].unit = "W/m2";
+  out[n].unit = "count";
   out[n].quality = base::Quality::Valid;
   out[n].sequence = ++sequence_;
   out[n].timestamp = ts;

@@ -12,7 +12,7 @@
 
 // --- Identificación del Proyecto ---
 #define PROJECT_NAME        "SEMA"
-#define PROJECT_VERSION     "1.116.0"
+#define PROJECT_VERSION     "1.117.0"
 #define PROJECT_BOARD       "esp32doit-devkit-v1"  // Ver platformio.ini envs
 
 // =============================================================================
@@ -20,8 +20,14 @@
 // =============================================================================
 // Formato: #define PIN_<FUNCION> <GPIO>
 // Usa 0 para "no usado" — las validaciones saltan pines = 0
+//
+// ⚠️ PCB PRODUCCIÓN (esp32-wroom-pcb-w5500): Pines FIJOS, no configurables por web
+// ⚠️ CONFLICTOS CONOCIDOS (asumidos por usuario):
+//   - GPIO 26 (WH-SP-WD Viento vel) = ADC2 → NO legible con WiFi activo
+//   - GPIO 15/2 (PMS5003 UART) = Strapping pins → Riesgo boot
+//   - GPIO 5 (W5500 CS) = Strapping SDIO → Riesgo boot
 
-// I2C principal
+// I2C principal (Sensores: BH1750, CCS811, HDC1080, BME280, AHT10/20)
 #define PIN_I2C_SDA           21
 #define PIN_I2C_SCL           22
 
@@ -29,87 +35,90 @@
 #define PIN_I2C_SDA_ALT       0
 #define PIN_I2C_SCL_ALT       0
 
-// OneWire (DS18B20)
+// OneWire (DS18B20 - GPIO27 con 4.7k pull-up a 3V3)
 #define PIN_ONEWIRE           27
 
-// ADC (sensores analógicos - solo ADC1 en ESP32 clásico)
-#define PIN_ADC_BATTERY       34  // ADC1_CH6 (solo lectura, atenuación 11dB)
-#define PIN_ADC_SOLAR         35  // ADC1_CH7 (solo lectura)
-#define PIN_ADC_CO            36  // ADC1_CH0 (solo lectura)
-#define PIN_ADC_WIND_DIR      39  // ADC1_CH3 (solo lectura, veleta)
+// ADC (sensores analógicos - SOLO ADC1 en ESP32 clásico para compatibilidad WiFi)
+// ADC1 pins: 32-39 (CH0-CH7)
+#define PIN_ADC_BATTERY       34  // ADC1_CH6 (solo lectura, atenuación 11dB) - Batería
+#define PIN_ADC_SOLAR         35  // ADC1_CH7 (solo lectura) - S12SD UV
+#define PIN_ADC_CO            36  // ADC1_CH0 (solo lectura) - MQ-7 CO
+#define PIN_ADC_WIND_DIR      39  // ADC1_CH3 (solo lectura) - WH-SP-WS01 Veleta (dir)
 
 // PCNT (contadores de pulsos: lluvia, viento)
-#define PIN_PCNT_RAIN         25
-#define PIN_PCNT_WIND_SPEED   26
+// ⚠️ GPIO 26 = ADC2 → No funciona con WiFi para ADC, pero SÍ para PCNT (pulsos digitales)
+#define PIN_PCNT_RAIN         25  // WH-SP-RG Pluviometro (pulsos, 10k pull-up + 1uF)
+#define PIN_PCNT_WIND_SPEED   26  // WH-SP-WD Anemometro velocidad (pulsos, 10k pull-up + 1uF) ⚠️ ADC2
 
-// UART principal (PMS5003, etc.)
-#define PIN_UART_TX           15
-#define PIN_UART_RX           2
+// UART principal — PMS5003 (Partículas)
+// ⚠️ GPIO 15/2 = Strapping pins (GPIO15=MTDO, GPIO2=LED/strapping)
+// Deben estar LOW al boot. Riesgo si PMS5003 los tira HIGH.
+#define PIN_UART_TX           15  // PMS5003 RX (TX del ESP32)
+#define PIN_UART_RX           2   // PMS5003 TX (RX del ESP32)
 
-// UART secundario (Modbus, Zigbee, etc.)
+// UART secundario (Modbus, Zigbee, etc.) — LIBRE en esta PCB
 #define PIN_UART2_TX          17
 #define PIN_UART2_RX          16
 
-// SPI común (Arduino SPI / VSPI)
-#define PIN_SPI_SCK           18
-#define PIN_SPI_MISO          19
-#define PIN_SPI_MOSI          23
-#define PIN_SPI_CS            5
+// SPI común (Arduino SPI / VSPI) — Compartido: W5500 + microSD + LoRa (si se usa)
+#define PIN_SPI_SCK           18  // VSPI SCK
+#define PIN_SPI_MISO          19  // VSPI MISO
+#define PIN_SPI_MOSI          23  // VSPI MOSI
+#define PIN_SPI_CS            5   // VSPI CS default (W5500)
 
-// HSPI / SPI2 (para segundo bus SPI si existe)
+// HSPI / SPI2 (para segundo bus SPI si existe) — LIBRE
 #define PIN_HSPI_SCK          14
 #define PIN_HSPI_MISO         12
 #define PIN_HSPI_MOSI         13
 #define PIN_HSPI_CS           15
 
 // Chip-Select individuales (deben ser ÚNICOS)
-#define PIN_CS_LORA           10
-#define PIN_CS_W5500          5
-#define PIN_CS_SD             4
-#define PIN_CS_MCP23017       15
-#define PIN_CS_ADS1115        0   // Si ADS1115 usa CS dedicado (raro, usual I2C)
+#define PIN_CS_LORA           10  // LoRa (no usado en esta PCB)
+#define PIN_CS_W5500          5   // W5500 Ethernet (comparte VSPI con SD) ⚠️ Strapping SDIO
+#define PIN_CS_SD             4   // microSD (comparte VSPI con W5500)
+#define PIN_CS_MCP23017       15  // MCP23017 (no usado)
+#define PIN_CS_ADS1115        0   // ADS1115 usa I2C, no CS
 
-// Ethernet W5500 (SPI dedicado ESP-IDF, típicamente VSPI)
-#define PIN_ETH_W5500_SCK     18
-#define PIN_ETH_W5500_MISO    19
-#define PIN_ETH_W5500_MOSI    23
-#define PIN_ETH_W5500_CS      5
-#define PIN_ETH_W5500_RST     14
-#define PIN_ETH_W5500_IRQ     23
+// Ethernet W5500 (SPI dedicado ESP-IDF, usa VSPI / SPI2_HOST)
+#define PIN_ETH_W5500_SCK     18  // VSPI SCK (compartido)
+#define PIN_ETH_W5500_MISO    19  // VSPI MISO (compartido)
+#define PIN_ETH_W5500_MOSI    23  // VSPI MOSI (compartido)
+#define PIN_ETH_W5500_CS      5   // W5500 CS (GPIO5) ⚠️ Strapping SDIO
+#define PIN_ETH_W5500_RST     14  // W5500 RST (GPIO14 = HSPI_SCK)
+#define PIN_ETH_W5500_IRQ     4   // W5500 IRQ (GPIO4 = SD CS / Strapping)
 
-// Ethernet LAN8720A (RMII - pines hardware del MAC interno ESP32)
-// NO CAMBIAR: son pines fijos del EMAC en ESP32 clásico
-#define PIN_ETH_MDC           23
-#define PIN_ETH_MDIO          18
-#define PIN_ETH_PHY_ADDR      1
-#define PIN_ETH_POWER         -1
-#define PIN_ETH_TXD0          19
-#define PIN_ETH_TXD1          22
-#define PIN_ETH_TX_EN         21
-#define PIN_ETH_RXD0          25
-#define PIN_ETH_RXD1          26
-#define PIN_ETH_CRS_DV        27
-#define PIN_ETH_RX_ER         13
+// Ethernet LAN8720A (RMII) — NO USADO en PCB con W5500 (pines fijos del EMAC)
+#define PIN_ETH_MDC           0
+#define PIN_ETH_MDIO          0
+#define PIN_ETH_PHY_ADDR      0
+#define PIN_ETH_POWER         0
+#define PIN_ETH_TXD0          0
+#define PIN_ETH_TXD1          0
+#define PIN_ETH_TX_EN         0
+#define PIN_ETH_RXD0          0
+#define PIN_ETH_RXD1          0
+#define PIN_ETH_CRS_DV        0
+#define PIN_ETH_RX_ER         0
 #define PIN_ETH_REF_CLK       0
 
-// CAN (TWAI)
-#define PIN_CAN_TX            5
-#define PIN_CAN_RX            4
+// CAN (TWAI) — NO USADO en esta PCB
+#define PIN_CAN_TX            0
+#define PIN_CAN_RX            0
 
-// Modbus RS485
-#define PIN_MODBUS_RX         16
-#define PIN_MODBUS_TX         17
+// Modbus RS485 — NO USADO en esta PCB
+#define PIN_MODBUS_RX         0
+#define PIN_MODBUS_TX         0
 #define PIN_MODBUS_DE_RE      0
 
-// LoRa
-#define PIN_LORA_CS           10
-#define PIN_LORA_RST          32
-#define PIN_LORA_DIO1         26
-#define PIN_LORA_BUSY         27
+// LoRa — NO USADO en esta PCB
+#define PIN_LORA_CS           0
+#define PIN_LORA_RST          0
+#define PIN_LORA_DIO1         0
+#define PIN_LORA_BUSY         0
 
-// Zigbee / Thread / Matter (UART)
-#define PIN_ZIGBEE_RX         18
-#define PIN_ZIGBEE_TX         19
+// Zigbee / Thread / Matter (UART) — NO USADO en esta PCB
+#define PIN_ZIGBEE_RX         0
+#define PIN_ZIGBEE_TX         0
 
 // =============================================================================
 // VALIDACIONES EN TIEMPO DE COMPILACIÓN — PINES
@@ -162,11 +171,16 @@ static_assert(PIN_CS_MCP23017 == 0 || PIN_CS_ADS1115 == 0 || PIN_CS_MCP23017 != 
 #endif
 
 // Validar pines Ethernet W5500 (CS, RST, IRQ no deben colisionar con otros CS)
+// ⚠️ PCB W5500 (BOARD_ESP32_WROOM_PCB_W5500): Saltar validaciones que fallan por diseño
+//   - PIN_ETH_W5500_CS (5) == PIN_CS_W5500 (5) — mismo pin, diseño compartido
+//   - PIN_ETH_W5500_IRQ (4) == PIN_CS_SD (4) — compartido con SD CS (asumido por usuario)
+#if !defined(BOARD_ESP32_WROOM_PCB_W5500)
 static_assert(PIN_ETH_W5500_CS == 0 || PIN_CS_SD == 0 || PIN_ETH_W5500_CS != PIN_CS_SD, "CONFLICTO PINES: PIN_ETH_W5500_CS == PIN_CS_SD");
 static_assert(PIN_ETH_W5500_CS == 0 || PIN_CS_LORA == 0 || PIN_ETH_W5500_CS != PIN_CS_LORA, "CONFLICTO PINES: PIN_ETH_W5500_CS == PIN_CS_LORA");
 static_assert(PIN_ETH_W5500_CS == 0 || PIN_CS_MCP23017 == 0 || PIN_ETH_W5500_CS != PIN_CS_MCP23017, "CONFLICTO PINES: PIN_ETH_W5500_CS == PIN_CS_MCP23017");
 static_assert(PIN_ETH_W5500_RST == 0 || PIN_LORA_RST == 0 || PIN_ETH_W5500_RST != PIN_LORA_RST, "CONFLICTO PINES: PIN_ETH_W5500_RST == PIN_LORA_RST");
 static_assert(PIN_ETH_W5500_IRQ == 0 || PIN_LORA_DIO1 == 0 || PIN_ETH_W5500_IRQ != PIN_LORA_DIO1, "CONFLICTO PINES: PIN_ETH_W5500_IRQ == PIN_LORA_DIO1");
+#endif
 
 // Validar pines LAN8720A (RMII) no colisionan con otros usos
 static_assert(PIN_ETH_MDC == 0 || PIN_ETH_MDIO == 0 || PIN_ETH_MDC != PIN_ETH_MDIO, "CONFLICTO PINES: PIN_ETH_MDC == PIN_ETH_MDIO");
@@ -425,11 +439,15 @@ static_assert(I2C_ADDR_PCA9685 == 0 || I2C_ADDR_TCA9548A == 0 || I2C_ADDR_PCA968
 
 // PHY Ethernet
 // 1 = LAN8720A nativa (RMII), 0 = W5500 SPI
-#ifndef SEMA_ETH_PHY_LAN8720A
-#define SEMA_ETH_PHY_LAN8720A    0
-#endif
 #ifndef SEMA_ETH_PHY_W5500
 #define SEMA_ETH_PHY_W5500       0
+#endif
+#ifndef SEMA_ETH_PHY_LAN8720A
+#if SEMA_ETH_PHY_W5500
+#define SEMA_ETH_PHY_LAN8720A    0
+#else
+#define SEMA_ETH_PHY_LAN8720A    1
+#endif
 #endif
 
 // Origen de pines

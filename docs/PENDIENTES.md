@@ -1,10 +1,24 @@
 # Pendientes — SEMA
 
-> **Tipo:** Registro de pendientes | **Fecha:** 2026-11-15 | **Firmware:** v1.114.1
+> **Tipo:** Registro de pendientes | **Fecha:** 2026-12-15 | **Firmware:** v1.117.0
 
 Resultado de la comprobación de `MEJORAS.md`, `FUTURO.md` y `CONTINUACION.md`
 contra el código. Los ítems **no realizados** quedan aquí para retomarlos en otra
 instancia.
+
+---
+
+## 0. Pendientes inmediatos al pausar (2026-12-17)
+
+1. ✅ Hardware COM4: DerivedCalculator 14/14, ForecastEngine 13/13 y SemaSensorFactory 3/3; Task 1 revisada.
+2. ✅ Diez builds, compile/link de tres suites, WROOM restaurado y V3/V4; Task 2 revisada.
+3. ✅ Nueve LittleFS, 19 binarios y 18 hashes OTA regenerados; manifest consistente y Task 3 revisada.
+4. ✅ Docs: cinco espejos creados, auditoría ES=96/EN=96, validador OK y `mkdocs build` sin ERROR; V5 y V6 verificados (4 páginas Home ES/EN, 5 redirects legacy, sitemap raíz y lunr presentes). `task-4-report.md` pendiente de redactar antes de la publicación.
+5. ✅ README de SEMA integrado (sema-readme-new.md, 101 líneas). Docs README ya actualizado. CHANGELOG raíz de Docs v1.1.0 creado. Guardas U1 pendientes (ejecutar `python -m unittest -v test_partitions.py test_publish_gh.py` antes de publicar).
+6. Publicar SEMA v1.117.0 y Docs v1.1.0 con U1, verificar assets/deploy/páginas y hacer revisión integral final.
+7. Publicar memorias finales docs-only si difieren de los árboles released; no dejar estado final solo local.
+
+Detalle, evidencia y comandos: `H:/sema-base-docs-modernization-work/CONTINUAR.md` y `progress.md`.
 
 ---
 
@@ -75,7 +89,7 @@ Se corrigieron dos inconsistencias de documentación:
 |------|--------|---------|
 | Habilitar/deshabilitar elementos en runtime | ✅ hecho (v1.106.0) | Toggle runtime de elementos (sensores, buses, Ethernet, Modbus, CAN, LoRa, Zigbee) persistido en NVS, incluso en PCB. |
 | Edición de pines solo en modo AP | ✅ hecho (v1.106.0) | `pinsLocked()`: en STA/PCB los pines quedan solo-lectura; `/api/v1/system` expone `ap_mode`/`pins_from_file`. |
-| Repo base reutilizable | ✅ hecho (v1.107.0 → v0.7.0) | `AlessandroKlein/ESP32-Base` (tag `v0.10.0`, commit `a0f9efb`); SEMA consume por `lib_deps` `#v0.10.0`; 65 módulos genéricos movidos; `src/core/SemaGlue.cpp` con 14 hooks. F1+F2+F3 completadas, code review aplicado. v0.2.0…v0.10.0 añaden: expansores I²C (Fase 0a), detección de chip, compat C6, rediseño web, expansores UART/SPI/mux/ADC (Fase 0b), servidor Modbus TCP (Fase 1a), servidor BACnet/IP (Fase 1b), mesh ESP-NOW (Fase 2a) y selector de PHY Ethernet (LAN8720A/W5500), flag SEMA_USE_WEB (Fase 2b), dashboard limpio (sin Gridstack) + config en LittleFS (D-0046) + reloj UTC, y migración ESP-IDF core 3.x. Plan: `docs/REPO-BASE-PLAN.md`. |
+| Repo base reutilizable | ✅ hecho (v1.107.0 → v0.7.0) | `AlessandroKlein/ESP32-Base` (tag `v0.14.1`); SEMA consume por `lib_deps` `#v0.14.1`; 65 módulos genéricos movidos; `src/core/SemaGlue.cpp` con 14 hooks. F1+F2+F3 completadas, code review aplicado. v0.2.0…v0.10.0 añaden: expansores I²C (Fase 0a), detección de chip, compat C6, rediseño web, expansores UART/SPI/mux/ADC (Fase 0b), servidor Modbus TCP (Fase 1a), servidor BACnet/IP (Fase 1b), mesh ESP-NOW (Fase 2a) y selector de PHY Ethernet (LAN8720A/W5500), flag SEMA_USE_WEB (Fase 2b), dashboard limpio (sin Gridstack) + config en LittleFS (D-0046) + reloj UTC, y migración ESP-IDF core 3.x. Plan: [ADR 0015 en Docs](https://alessandroklein.github.io/Docs/sema/adr/0015-esp32-base-v0-14-y-publicacion-con-gh/). |
 | Documentador dedicado de `Docs.git` | ✅ regla permanente | Docs.git sincronizado → v1.107.0 (commit `a454b92`). |
 | Compatibilidad dual PCB↔modular con flags | ✅ regla permanente | Registrada en AGENTS.md §4.2. |
 | Ethernet W5500 (consolidar bus SPI) | ⬜ pendiente | PCB WROOM-32U usa W5500 en VSPI 18/19/23 (CS=GPIO5) pero el firmware define `SEMA_NATIVE_ETH 1` (RMII). Decidir: Arduino Ethernet en bus compartido vs 2º bus SPI. Ver `docs/PCB-V1-CORRECCIONES.md` §8. |

@@ -13,7 +13,7 @@
 modulares: el hardware define las capacidades y una **web local configura todo**
 (sensores, buses, pines, alarmas, publicadores, calibración) sin recompilar.
 
-Principio: **simple por fuera, modular por dentro.** Firmware actual: **v1.114.1**
+Principio: **simple por fuera, modular por dentro.** Firmware actual: **v1.117.0**
 (`include/core/Version.hpp`), `hw_version = rev0`, `config_schema_version = 1`,
 `protocol_version = 1`.
 
@@ -23,13 +23,13 @@ Principio: **simple por fuera, modular por dentro.** Firmware actual: **v1.114.1
 
 | Repo | URL | Rol |
 |------|-----|-----|
-| Código (este) | `git@github.com:AlessandroKlein/SEMA.git` | Firmware SEMA |
-| Documentación | `git@github.com:AlessandroKlein/Docs.git` | Wiki unificada (MkDocs → GitHub Pages) |
-| Base reutilizable | `git@github.com:AlessandroKlein/ESP32-Base.git` | Librería PlatformIO (WiFi/Ethernet/pines/web/NVS/runtime) sin lo meteorológico; SEMA la consume por `lib_deps` git+tag |
-| Servidor central | `git@github.com:AlessandroKlein/Webs.git` | Servidor central multi-proyecto (fuera del alcance del firmware; SEMA solo se conecta con `server_key`) |
+|Código (este)|`https://github.com/AlessandroKlein/SEMA`|Firmware SEMA|
+|Documentación|`https://github.com/AlessandroKlein/Docs`|Wiki unificada (MkDocs → GitHub Pages)|
+|Base reutilizable|`https://github.com/AlessandroKlein/ESP32-Base`|Librería PlatformIO (WiFi/Ethernet/pines/web/NVS/runtime) sin lo meteorológico; SEMA la consume por `lib_deps` con tag `v0.14.1`|
+|Servidor central|`https://github.com/AlessandroKlein/Webs`|Servidor central multi-proyecto (fuera del alcance del firmware; SEMA solo se conecta con `server_key`)|
 
-- Sistema operativo de trabajo: **Windows**; `git` y `gh` instalados y logueados
-  (se puede commit/push/release sin credenciales adicionales).
+- Sistema operativo de trabajo: **Windows**; `gh` instalado y logueado (se puede
+  publicar commits/releases mediante GitHub API sin credenciales adicionales).
 - El "Servidor Central" **no** es parte de SEMA; SEMA publica por HTTP/MQTT con
   `server_key` y `X-API-Key` local.
 
@@ -119,8 +119,10 @@ no se dejan agentes ociosos.
 | `esp32-c3-devkitm-1` | ESP32-C3 (RISC-V) | 4 MB | — (esclavo: Ethernet off) | configurables (`=0`) — esclavo mesh ESP-NOW (web/Ethernet off) |
 | `esp32-s2-saola-1` | ESP32-S2 (Xtensa single-core) | 4 MB | — (esclavo: Ethernet off) | configurables (`=0`) — esclavo mesh ESP-NOW (web/Ethernet off) |
 | `esp32-wroom-32u` | ESP32-WROOM-32U | 16 MB | LAN8720A nativa (RMII) | **fijos** (`SEMA_PINS_FROM_FILE=1`, PCB) |
-| `esp32-wroom-32u-32mb` | ESP32-WROOM-32U | 32 MB | LAN8720A nativa (RMII) | **fijos** (`=1`, PCB) |
-| `esp32-p4` *(env deshabilitado)* | ESP32-P4 (RISC-V) | 32 MB | W5500 por SPI | **fijos** (`=1`) — sin board P4 ni en espressif32 8.0.0 (esperar PlatformIO más nuevo) |
+|`esp32-wroom-32u-32mb`|ESP32-WROOM-32U|32 MB|LAN8720A nativa (RMII)|**fijos** (`=1`, PCB)|
+|`esp32-wroom-w5500`|ESP32-WROOM clásico|4 MB|W5500 por SPI|configurables (`SEMA_PINS_FROM_FILE=0`)|
+|`esp32-wroom-pcb-w5500`|ESP32-WROOM clásico|4 MB|W5500 por SPI|**fijos** (`SEMA_PINS_FROM_FILE=1`, PCB producción)|
+|`esp32-p4` *(env deshabilitado)*|ESP32-P4 (RISC-V)|32 MB|W5500 por SPI|**fijos** (`=1`) — sin board P4 ni en espressif32 8.0.0 (esperar PlatformIO más nuevo)|
 | `demo` | extiende `esp32doit-devkit-v1` | 4 MB | — | `-D SEMA_DEMO=1` (valores ficticios) |
 
 Memorias contempladas por el usuario: **4 / 8 / 16 / 32 MB**. Implementadas las
@@ -128,7 +130,7 @@ cuatro (`partitions_4mb.csv`, `partitions_8mb.csv`, `partitions_16mb.csv`,
 `partitions_32mb.csv`).
 
 Identidades para OTA/manifest (`include/hw/HwProfile.hpp`): `esp32-wroom-4mb`,
-`esp32-s3-8mb`, `esp32-c6-8mb`, `esp32-c3-4mb`, `esp32-s2-4mb`, `esp32-wroom32u-16mb`, `esp32-wroom32u-32mb`,
+`esp32-s3-8mb`, `esp32-c6-8mb`, `esp32-c3-4mb`, `esp32-s2-4mb`, `esp32-wroom32u-16mb`, `esp32-wroom32u-32mb`, `esp32-wroom-w5500`, `esp32-wroom-pcb-w5500`,
 `esp32-p4-32mb`.
 
 > 🔧 **Selección de PHY por flag (desde v1.112.0)**: `-D SEMA_ETH_PHY_LAN8720A=1`
@@ -179,6 +181,7 @@ manda sobre cualquier petición en conflicto). Flujo de versionado: `docs/VERSIO
 
 ## 6. Estado actual y cómo continuar
 
+- **Pausa activa 2026-12-17**: Tasks 1–3 de la continuación (hardware, matriz y artefactos) están completas/revisadas; Docs queda en V5/V6 y review de Task 4. SEMA v1.117.0 y Docs v1.1.0 siguen sin publicar. Reanudar por `H:/sema-base-docs-modernization-work/CONTINUAR.md`.
 - **Estado/continuación** (leer de principio a fin antes de seguir):
   [`docs/CONTINUACION.md`](docs/CONTINUACION.md) — resume hecho, pendientes y flujo.
 - **Pendientes reales**: [`docs/PENDIENTES.md`](docs/PENDIENTES.md).
@@ -195,10 +198,10 @@ manda sobre cualquier petición en conflicto). Flujo de versionado: `docs/VERSIO
 3. CHANGELOG.md (nueva entrada)
 4. docs/MEJORAS.md + docs/IMPLEMENTACION.md (cabecera Versión)
 5. (si aplica) Get-FileHash firmware.bin → firmware_manifest.json (SHA-256 real)
-6. git add -A && git commit (Conventional Commits en inglés)
-7. git tag -a vX.Y.Z -m "..." && git push origin main --tags
-8. gh release create vX.Y.Z --repo AlessandroKlein/SEMA --notes-file <tmp.md> firmware.bin
-9. Actualizar repo Docs (python -m mkdocs build → SUCCESS → push)
+6. Crear un commit Conventional Commit mediante `gh api` y actualizar `main` con `force:false`
+7. gh release create vX.Y.Z --repo AlessandroKlein/SEMA --target <commit> --notes-file <tmp.md> firmware.bin
+8. Verificar tag, commit y digest SHA-256 de assets con `gh release view`
+9. Actualizar repo Docs (validador + mkdocs build → publicar con `gh api` → `gh run watch` SUCCESS)
 ```
 
 Docs-only **no** genera release (ver `docs/VERSIONADO.md`).

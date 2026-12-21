@@ -274,6 +274,11 @@ Esto es especialmente relevante para **FreeRTOS/SMP/Task Pinning**: SEMA usa
 - **D-0060 — Interfaz de módulos externos.** Interfaz común de módulos/capabilities
   con lifecycle `AVAILABLE → INSTALLED → CONFIGURED → ENABLED → RUNNING`; cada
   módulo comunica sus capacidades y recursos al Core (`README.md` §52-53).
+- **D-0061 — Propiedad de infraestructura, dominio y publicación.** ESP32-Base
+  posee la infraestructura genérica y se consume por tag inmutable; SEMA posee el
+  dominio meteorológico, su configuración y sus headers de identidad/hardware.
+  Toda operación GitHub se realiza con `gh`, incluidos commits mediante API y
+  actualizaciones de `main` con `force:false`.
 
 ---
 

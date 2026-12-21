@@ -44,7 +44,7 @@ MAJOR.MINOR.PATCH[-preRelease][+buildMeta]
 |----------|---------|---------|
 | **Etiqueta (tag) de Git** | `v` + versión | `v3.29.0` |
 | **Release de GitHub** | `v` + versión | `v3.29.0` |
-| **Variable del firmware** | **sin** `v` | `GH_FW_VERSION "3.29.0"` |
+| **Variable del firmware** | **sin** `v` | `SEMA_FW_VERSION "3.29.0"` |
 | **Manifest JSON** | **sin** `v` | `"version": "3.29.0"` |
 | **CHANGELOG** | `[` versión `]` sin `v` | `## [3.29.0]` |
 | **README / docs** | se usa `v` al hablar del release | "Avance v3.29.0" |
@@ -125,7 +125,7 @@ Antes de decidir, preguntate **quién se rompe** con el cambio:
 |------------------------|:-------:|----------------------|
 | "Hice muchos cambios" | ❌ | igual sigue MINOR (`3.29.0` → `3.30.0`) |
 | "Tardé meses / es un hito" | ❌ | la **fase** del proyecto (`V10`) |
-| "Cambié el PCB / hardware nuevo" | ❌ | `GH_HW_VERSION` (`rev1`) + **perfil** (`ESP32-GH-V2`) |
+| "Cambié el PCB / hardware nuevo" | ❌ | `SEMA_HW_VERSION` (`rev1`) + **perfil** (`ESP32-GH-V2`) |
 | "Es una generación nueva del invernadero" | ❌ | perfil de hardware + documentación |
 | "Reescribí el firmware de cero" | ❌ | si API y config siguen iguales, no es MAJOR |
 | "Cambié cómo se configura, pero migra solo" | ❌ | `schema_version++` + `migrate()` |
@@ -139,11 +139,11 @@ romper:
 
 1. **Versionar la API**: en vez de cambiar `/api/v1/`, agregar `/api/v2/` y
    mantener `v1` funcionando un tiempo.
-2. **Migrar la config automáticamente**: subir `GH_CONFIG_SCHEMA_VERSION` y
+2. **Migrar la config automáticamente**: subir `SEMA_CONFIG_SCHEMA_VERSION` y
    agregar la conversión en `ConfigManager::migrate()`.
 3. **Agregar, no quitar**: campos nuevos con default; endpoints nuevos; publicar
    en el tópico viejo y el nuevo durante la transición.
-4. **Subir `GH_PROTOCOL_VERSION`** cuando cambia el diálogo con el servidor.
+4. **Subir `SEMA_PROTOCOL_VERSION`** cuando cambia el diálogo con el servidor.
 5. **Mantener alias**: si renombrás una clave, aceptar la anterior y traducirla.
 
 > Con estas prácticas el proyecto puede crecer **sin MAJOR** durante mucho tiempo:
@@ -234,10 +234,10 @@ El firmware lleva **cuatro** números distintos. No son intercambiables:
 
 | Constante | Ejemplo | Qué versiona | Cuándo sube |
 |-----------|---------|--------------|-------------|
-| `GH_FW_VERSION` | `3.29.0` | Firmware | Cada release |
-| `GH_HW_VERSION` | `rev0` | Revisión del hardware | Cambio de placa |
-| `GH_CONFIG_SCHEMA_VERSION` | `2` | Estructura del JSON de config | Cambio incompatible de config |
-| `GH_PROTOCOL_VERSION` | `1` | Protocolo con el servidor | Cambio incompatible de protocolo |
+| `SEMA_FW_VERSION` | `3.29.0` | Firmware | Cada release |
+| `SEMA_HW_VERSION` | `rev0` | Revisión del hardware | Cambio de placa |
+| `SEMA_CONFIG_SCHEMA_VERSION` | `2` | Estructura del JSON de config | Cambio incompatible de config |
+| `SEMA_PROTOCOL_VERSION` | `1` | Protocolo con el servidor | Cambio incompatible de protocolo |
 
 ### Versión de hardware: `revN`
 
@@ -320,15 +320,14 @@ Las etiquetas existentes en el repositorio, para referencia histórica:
 
 ```text
 1. Decidir MAJOR/MINOR/PATCH según §3
-2. Editar include/core/Version.hpp  →  #define GH_FW_VERSION "X.Y.Z"
+2. Editar include/core/Version.hpp  →  #define SEMA_FW_VERSION "X.Y.Z"
 3. Actualizar CHANGELOG.md          →  ## [X.Y.Z] - AAAA-MM-DD
 4. pio run                           →  verificar SUCCESS
 5. Calcular SHA-256 del firmware.bin →  firmware_manifest.json
-6. git commit -m "feat(...): ..."    →  Conventional Commits
-7. git tag -a vX.Y.Z -m "Release vX.Y.Z: <resumen>"
-8. git push origin main --tags
-9. gh release create vX.Y.Z --title "vX.Y.Z — <título>" --notes "..." firmware.bin
-10. Actualizar wiki del proyecto + repo Docs
+6. Crear commit Conventional Commit mediante `gh api` y actualizar `main` con `force:false`
+7. gh release create vX.Y.Z --target <commit> --title "vX.Y.Z — <título>" --notes "..." firmware.bin
+8. Verificar release y SHA-256 de assets con `gh release view vX.Y.Z`
+9. Actualizar wiki del proyecto + repo Docs mediante `gh api`
 ```
 
 ## 12. Ejemplos prácticos

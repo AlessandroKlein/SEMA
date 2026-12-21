@@ -6,6 +6,34 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y el proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 Ver también [`docs/VERSIONADO.md`](docs/VERSIONADO.md).
 
+## [1.117.0] - 2026-12-16
+
+### Changed
+
+- **Integración con ESP32-Base v0.14.1**: la dependencia queda fijada al tag inmutable `v0.14.1`; SEMA conserva en el consumidor `Version.hpp`, `HwProfile.hpp` y `config_master.h`, y exporta la identidad y los flags `SEMA_*` mediante el puente `BASE_*`.
+- **Configuración de Ethernet unificada en Base**: `EthernetManager.cpp` se consolida en ESP32-Base con selectores numéricos LAN8720A/W5500 mutuamente excluyentes y soporte de pines SPI del consumidor.
+- **Suites Arduino aisladas**: DerivedCalculator, ForecastEngine y SemaSensorFactory quedan en directorios independientes para compilación y ejecución selectiva con PlatformIO.
+- **Documentación operativa modernizada**: flujo de publicación mediante GitHub API/`gh`, diez environments documentados y referencias actualizadas a SEMA 1.117.0/Base 0.14.1.
+
+### Fixed
+
+- **Validación ADC/PCNT**: `SemaSensorFactory` valida esos modelos con `SEMA_USE_SENSOR_ADC` y `SEMA_USE_SENSOR_PCNT`, sin depender de flags derivados de `displayName`.
+- **Descubrimiento de headers del consumidor**: ESP32-Base declara `-I$PROJECT_DIR/include` para que sus fuentes compilen contra la identidad y el hardware de SEMA.
+- **Perfil W5500**: el orden de los selectores PHY garantiza exactamente una PHY activa y evita el fallback accidental a LAN8720A.
+- **Particiones 4/8 MB**: se elimina la partición `factory` redundante en esos layouts; las dos ranuras OTA y LittleFS ahora terminan exactamente al final de la flash y el firmware vuelve a arrancar en ESP32 de 4 MB.
+- **Humedad absoluta**: se corrige la conversión de presión de vapor en kPa (`2167`, no `216.7`), que subestimaba el resultado por diez.
+- **Lluvia acumulada**: el primer incremento desde 0 mm ya se suma al acumulado.
+- **VEML6075**: UVA/UVB se publican con la unidad real `count`; el cálculo UVI y su prueba usan cuentas compensadas, no W/m².
+- **Pruebas en hardware**: la expectativa QNH se corrige a 991.477 hPa y se valida en un ESP32 DevKit V1 de 4 MB.
+
+### Removed
+
+- Módulos duplicados sin consumidores (`Forecast`, `DerivedEngine`), implementación local duplicada de Ethernet, scripts de build sustituidos y documentación/archivos temporales obsoletos.
+
+### Dependencies
+
+- `ESP32-Base` v0.12.0 → v0.14.1 (tag Git inmutable).
+
 ## [1.116.0] - 2026-12-13
 
 ### Added
@@ -1555,3 +1583,4 @@ Base completa de SEMA, lista para su alcance principal:
 [0.3.0]: https://github.com/AlessandroKlein/SEMA/releases/tag/v0.3.0
 [0.2.0]: https://github.com/AlessandroKlein/SEMA/releases/tag/v0.2.0
 [0.1.0]: https://github.com/AlessandroKlein/SEMA/releases/tag/v0.1.0
+[1.117.0]: https://github.com/AlessandroKlein/SEMA/releases/tag/v1.117.0

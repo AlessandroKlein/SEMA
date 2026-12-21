@@ -1,6 +1,6 @@
 # Mejoras y roadmap — SEMA
 
-> **Tipo:** Roadmap | **Estado:** Estable | **Fecha:** 2026-12-13 | **Versión:** 1.116.0
+> **Tipo:** Roadmap | **Estado:** Estable | **Fecha:** 2026-12-15 | **Versión:** 1.117.0
 
 Estado del desarrollo de SEMA. Las 9 fases provienen de `README.md` §104.
 Estado de cada ítem: ✅ hecho · 🔄 en curso/parcial · ⬜ pendiente.
@@ -123,7 +123,18 @@ Múltiples SEMA · Nodos remotos · Servidor central · Históricos · Mapas · 
 
 ---
 
-## 4. Regla de actualización
+## 4. Migración v1.117.0
+
+- ✅ ESP32-Base v0.14.1 por tag inmutable y contrato de headers del consumidor.
+- ✅ Puente completo `SEMA_*` → `BASE_*`, perfiles modular/PCB y PHY LAN8720A/W5500.
+- ✅ Validación ADC/PCNT corregida y tres suites Arduino compiladas/enlazadas;
+  ejecución en hardware pendiente hasta conectar un WROOM.
+- ✅ Limpieza de código muerto, workarounds Unity y documentos/scripts obsoletos.
+- ⬜ Validación física de sensores, buses y OTA en las placas soportadas.
+
+---
+
+## 5. Regla de actualización
 
 Este archivo se actualiza en el mismo ciclo que el código (`REGLAS-DE-TRABAJO.md`
 §2): cada ítem que cambia de estado se refleja aquí y en el repo `Docs`.

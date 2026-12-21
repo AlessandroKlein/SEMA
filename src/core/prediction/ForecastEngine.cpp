@@ -172,7 +172,7 @@ bool ForecastEngine::predict(const char* measurement, uint32_t horizonHours,
     case Mag::Rain: ok = predictRain(horizonHours, value, confidence); break;
     case Mag::CO2: ok = predictCO2(horizonHours, value, confidence); break;
     case Mag::PM25:
-    case Mag::PM10: ok = predictPM(horizonHours, value, confidence); break;
+    case Mag::PM10: ok = predictPM(mag, horizonHours, value, confidence); break;
     default: ok = false;
   }
   
@@ -532,7 +532,7 @@ bool ForecastEngine::predictRain(uint32_t horizonHours, float& value, float& con
   // Seasonal decay: slower in monsoon seasons, faster otherwise
   // Simplified: exponential decay with time constant 6h (vs old 3h)
   const float decayHours = 6.0f;
-  float pred = rate * decayHours * (1.0f - expf(-horizonHours / decayHours));
+  float pred = rate * decayHours * (1.0f - expf(-static_cast<float>(horizonHours) / decayHours));
   
   // Clamp
   pred = std::max(0.0f, std::min(100.0f, pred));
@@ -576,8 +576,8 @@ bool ForecastEngine::predictCO2(uint32_t horizonHours, float& value, float& conf
   return true;
 }
 
-bool ForecastEngine::predictPM(uint32_t horizonHours, float& value, float& confidence) {
-  const Model& model = models_[static_cast<uint8_t>(Mag::PM25)];  // Same for PM25/PM10
+bool ForecastEngine::predictPM(Mag mag, uint32_t horizonHours, float& value, float& confidence) {
+  const Model& model = models_[static_cast<uint8_t>(mag)];
   if (model.series.count < kMinSamples) return false;
   
   Sample last;

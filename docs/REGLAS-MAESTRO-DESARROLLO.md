@@ -42,8 +42,8 @@ Se deben mantener y respetar los **archivos base del proyecto** para garantizar 
 
 ### 2.1 Flujo de Entrega (Commit + Release)
 **Ninguna tarea o cambio se considera terminado hasta que se haya:**
-1. Preparado el código para subir a GitHub (`git add`, `commit`, `push`)
-2. Generado su correspondiente **Release** en GitHub con notas de versión claras (`gh release create`)
+1. Creado un commit Conventional Commit mediante `gh api` y actualizado `main` con `force:false`
+2. Generado su correspondiente **Release** en GitHub con notas de versión claras (`gh release create --target <commit>`)
 3. Verificado que el deploy a GitHub Pages (Docs) es exitoso
 
 ### 2.2 Inmutabilidad de Versiones
@@ -51,16 +51,16 @@ Se deben mantener y respetar los **archivos base del proyecto** para garantizar 
 |--------|--------|
 | Eliminar versiones/releases anteriores | **PROHIBIDO** |
 | Sobrescribir tags existentes | **PROHIBIDO** |
-| `git push --force` sobre `main` o tags | **PROHIBIDO** |
+| Actualización forzada de `main` o tags | **PROHIBIDA** |
 | Utilizar estrictamente **Versionado Semántico** (vMAJOR.MINOR.PATCH) | **OBLIGATORIO** |
 | Todo cambio genera versión nueva incremental + entrada en `CHANGELOG.md` | **OBLIGATORIO** |
 
-### 2.3 Separación de Repositorios (ESP32-Base vs. Proyecto Específico)
+### 2.3 Separación de Repositorios (Proyecto Específico)
 
 | Repositorio | Contenido | Consumo |
 |-------------|-----------|---------|
-| **ESP32-Base** (`ESP32-Base.git`) | Todo módulo universal, driver genérico, expansores, gestor WiFi/Ethernet, servidor web base, sistema OTA, NVS, runtime, alarmas, buses, publicadores base, `namespace base::` | `lib_deps = https://github.com/AlessandroKlein/ESP32-Base.git#vX.Y.Z` |
-| **SEMA** (`SEMA.git`) | Solo lógica de negocio específica (sensores meteo, derivadas, pronóstico, alarmas dominio, `SemaGlue.cpp`, `src/core/SemaCore.*`) | Consume ESP32-Base |
+| **SEMA** (`SEMA.git`) | Solo lógica de negocio específica (sensores meteo, derivadas, pronóstico, alarmas dominio, `SemaGlue.cpp`) | Consume ESP32-Base |
+| **ESP32-Base** (`ESP32-Base.git`) | Infraestructura genérica: runtime, red, web, configuración, storage, buses y publicadores | Tag inmutable `v0.14.1` en `lib_deps` |
 | **Docs** (`Docs.git`) | Documentación unificada MkDocs → GitHub Pages | Subagente Documentador dedicado |
 | **Webs** (`Webs.git`) | Servidor central multi-proyecto (fuera de firmware) | SEMA se conecta vía `server_key` |
 
@@ -70,8 +70,8 @@ Se deben mantener y respetar los **archivos base del proyecto** para garantizar 
 
 ## 3. COMPATIBILIDAD UNIVERSAL DE HARDWARE (MULTI-CHIP ESP32)
 
-### 3.1 Soporte Multi-Arquitectura Obligatorio en ESP32-Base
-**Todo el código perteneciente a ESP32-Base debe ser 100% compatible** con la mayoría o totalidad de los módulos y familias ESP32 del mercado:
+### 3.1 Soporte Multi-Arquitectura Obligatorio
+**Todo el código debe ser 100% compatible** con la mayoría o totalidad de los módulos y familias ESP32 del mercado:
 
 - **Familias:** ESP32 clásico/WROOM/WROVER, ESP32-S2, ESP32-S3, ESP32-C3, ESP32-C6, ESP32-H2, ESP32-P4
 - **Arquitecturas:** Xtensa (clásico, S2, S3) y RISC-V (C3, C6, H2, P4)
@@ -109,7 +109,6 @@ Se **deben utilizar** abstracciones de hardware y directivas de compilación con
 ### 3.3 Exclusión Permitida Solo en Proyectos Finales
 | Capa | Restricción |
 |------|-------------|
-| **ESP32-Base** | **PROHIBIDO** limitar compatibilidad a un único modelo de chip |
 | **Proyectos derivados (SEMA, Invernadero, PicoReflex, etc.)** | **PERMITIDO** restringir/excluir modelos mediante archivo maestro de configuración (`config_master.h`, `platformio.ini` envs) si el producto final requiere: Bluetooth Clásico obligatorio, PSRAM obligatorio, GPIOs mínimos específicos, etc. |
 
 ---
@@ -391,10 +390,10 @@ public:
 
 | Archivo Base | Origen | Destino (Docs / ESP32-Base) | Descripción |
 |--------------|--------|-----------------------------|-------------|
-| `DESIGN_SYSTEM_BASE.md` | `docs/DESIGN_SYSTEM.md` | `ESP32-Base/docs/` / `Docs/inicio/` | Paleta OLED dark, teal accent, SF Mono/Roboto, componentes |
-| `ARCHITECTURE_BASE.md` | `docs/ARCHITECTURE.md` | `ESP32-Base/docs/` / `Docs/inicio/` | Capas: HAL → Core → Modules → Domain → Web/API |
-| `UI_GUIDELINES_BASE.md` | `docs/UI_GUIDELINES.md` | `ESP32-Base/docs/` / `Docs/inicio/` | Dashboard modular, responsive, dark-only, accessibility |
-| `CONFIG_MASTER_TEMPLATE.h` | `include/hw/HwProfile.hpp` + `platformio.ini` | `ESP32-Base/include/config_master.h.template` | Punto único de configuración con validaciones |
+| `DESIGN_SYSTEM.md` | `docs/DESIGN_SYSTEM.md` | `ESP32-Base/docs/` / `Docs/inicio/` | Paleta OLED dark, teal accent, SF Mono/Roboto, componentes |
+| `ARCHITECTURE.md` | `docs/ARCHITECTURE.md` | `ESP32-Base/docs/` / `Docs/inicio/` | Capas: HAL → Core → Modules → Domain → Web/API |
+| `UI_GUIDELINES.md` | `docs/UI_GUIDELINES.md` | `ESP32-Base/docs/` / `Docs/inicio/` | Dashboard modular, responsive, dark-only, accessibility |
+| `config_master.h.template` | `include/hw/HwProfile.hpp` + `platformio.ini` | `ESP32-Base/include/config_master.h.template` | Punto único de configuración con validaciones |
 | `SECRETS_TEMPLATE.h` | `include/secrets.h.example` | `ESP32-Base/include/secrets.h.example` | Plantilla credenciales |
 | `OTA_PROTOCOL_BASE.md` | `docs/OTA-y-Actualizacion.md` | `ESP32-Base/docs/` / `Docs/inicio/` | Protocolo completo botón + web + seguridad |
 | `RBAC_SPEC_BASE.md` | `docs/Seguridad.md` | `ESP32-Base/docs/` / `Docs/inicio/` | Roles: viewer/operator/admin/central_server |
@@ -433,28 +432,16 @@ python -m mkdocs build               # Docs (si aplica)
 #    - MINOR: features nuevas
 #    - PATCH: fixes
 
-# 6. Commit convencional (inglés)
-git add -A
-git commit -m "feat: descripción corta
-- Detalle 1
-- Detalle 2"
+# 6. Commit convencional (inglés) y actualización no forzada de main
+#    - commit.json contiene message, tree y parents; ref.json contiene sha y force:false
+gh api repos/AlessandroKlein/SEMA/git/commits --method POST --input commit.json
+gh api repos/AlessandroKlein/SEMA/git/refs/heads/main --method PATCH --input ref.json
 
-# 7. Tag + Push + Release
-git tag -a vX.Y.Z -m "vX.Y.Z: descripción"
-git push origin main --tags
+# 7. Release sobre el commit publicado; notas temporales fuera del repo
 gh release create vX.Y.Z --repo AlessandroKlein/SEMA \
-  --notes-file <(cat <<'EOF'
-## vX.Y.Z - Fecha
-### Added
-- ...
-### Changed
-- ...
-### Fixed
-- ...
-EOF
-) firmware.bin
+  --target <commit> --notes-file <notas-temporales.md> firmware.bin
 
-# 8. Deploy Docs (automático via GitHub Actions al push main)
+# 8. Deploy Docs (automático via GitHub Actions al publicar main mediante gh api)
 #    Verificar: gh run list --limit 1
 ```
 

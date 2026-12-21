@@ -1,6 +1,6 @@
 # Guía de inicio — SEMA
 
-> **Tipo:** Guía | **Estado:** Activa | **Fecha:** 2026-10-03 | **Firmware:** v1.103.0
+> **Tipo:** Guía | **Estado:** Activa | **Fecha:** 2026-12-15 | **Firmware:** v1.117.0
 
 Documentación de referencia para **entender y usar SEMA sin conocer el proyecto
 ni el código de antemano**. Se recomienda leer de principio a fin; los apartados
@@ -120,10 +120,17 @@ ignora** y se usa el catálogo fijo con esos pines (D-0050).
   **Arduino**.
 - Un ESP32 DOIT DevKit V1 y un cable USB.
 
+### Dependencia ESP32-Base
+
+SEMA conserva el dominio meteorológico y consume la infraestructura genérica de
+ESP32-Base **v0.14.1** mediante `lib_deps` con tag inmutable. Los headers
+`include/hw/HwProfile.hpp`, `include/core/Version.hpp` e
+`include/config_master.h` pertenecen a SEMA; Base no los sustituye.
+
 ### Compilar
 
 ```bash
-pio run -e esp32doit-devkit-v1
+pio run -j 1 -e esp32doit-devkit-v1
 ```
 
 El resultado (firmware) queda en `.pio/build/esp32doit-devkit-v1/firmware.bin`.
@@ -306,7 +313,7 @@ MEDIR → VALIDAR → PROCESAR → ALMACENAR → PUBLICAR
 
 1. **MEDIR** — el `SensorManager` lee todos los sensores registrados.
 2. **VALIDAR** — se aplica calibración (offset/gain/rango) y se marca la calidad.
-3. **PROCESAR** — el `DerivedEngine` calcula magnitudes derivadas (punto de rocío,
+3. **PROCESAR** — el `DerivedCalculator` calcula magnitudes derivadas (punto de rocío,
    sensación térmica).
 4. **ALMACENAR** — cada medición se agrega al `HistoryStore` (LittleFS, JSONL).
 5. **PUBLICAR** — los `PublisherManager` (HTTP/MQTT) envían la medición; el motor
@@ -321,27 +328,24 @@ consultan por `/api/v1/alarms` o `/api/v1/events`.
 
 ```text
 SEMA/
-├── include/core/         ← cabeceras/interfaces del Core
-│   ├── SemaCore.hpp      ← orquestador (inicializa servicios y conduce el loop)
-│   ├── ConfigManager.hpp ← configuración versionada + catálogo de sensores
-│   ├── EventBus.hpp      ← bus de eventos tipado
-│   ├── Measurement.hpp   ← modelo canónico de medición
-│   ├── Capability.hpp    ← capacidades de la placa (bitmask)
-│   ├── PowerManager.hpp  ← energía (perfiles, deep sleep, wake)
-│   ├── Watchdog.hpp      ← task watchdog
-│   ├── sensors/          ← Sensor.hpp, SensorManager, SensorFactory, drivers
-│   ├── alarms/           ← RuleEngine, reglas
-│   ├── events/           ← EventLog
-│   ├── publishers/       ← PublisherManager, HTTP, MQTT
-│   ├── network/          ← WiFiManager
-│   ├── storage/          ← KeyValueStore, NvsStore, HistoryStore
-│   └── web/              ← HttpServer (REST + dashboard + WebSocket)
-├── src/                  ← implementaciones (espejo de include/)
-│   └── main.cpp          ← muy pequeño: setup() y loop()
-├── partitions.csv        ← tabla de particiones OTA
-├── platformio.ini        ← configuración de build + librerías
-└── docs/                 ← documentación
+├── include/hw/HwProfile.hpp  ← identidad, features y puentes SEMA_* → BASE_*
+├── include/core/Version.hpp  ← versión del firmware SEMA y exports Base
+├── include/config_master.h   ← pines, flags y validaciones del proyecto
+├── include/core/sensors/     ← drivers y factoría del dominio meteorológico
+├── include/core/derived/     ← DerivedCalculator
+├── include/core/prediction/  ← ForecastEngine
+├── src/core/SemaGlue.cpp     ← registra los hooks de dominio en Base
+├── src/core/sensors/         ← implementaciones de sensores
+├── src/main.cpp              ← setup()/loop(); excluidos en PIO_UNIT_TESTING
+├── test/                   ← tres suites Arduino en directorios aislados
+├── partitions_*.csv        ← tablas OTA para 4/8/16/32 MB
+├── platformio.ini          ← diez environments + Base v0.14.1 por tag
+└── docs/                   ← documentación operativa del repo
 ```
+
+ESP32-Base contiene `SemaCore`, ConfigManager, red, web, storage, alarmas,
+publicadores y demás infraestructura genérica; no contiene los headers de
+identidad/versión/hardware del consumidor.
 
 ### Componentes clave
 
@@ -396,8 +400,10 @@ Cuando `EXT:temperature > 40` se publica un evento `Alarm`.
 Cada cambio sigue este ciclo (ver `REGLAS-DE-TRABAJO.md` y `VERSIONADO.md`):
 
 ```text
-código → pio run (compilar) → bump de versión → CHANGELOG → commit
-       → tag → push → release en GitHub (firmware.bin + SHA-256) → actualizar wiki
+código → pio run (compilar) → bump de versión → CHANGELOG
+       → commit mediante gh api + main force:false
+       → gh release create --target <commit> (firmware.bin + SHA-256)
+       → actualizar Docs y verificar deploy
 ```
 
 - **Versionado SemVer**: `MAJOR.MINOR.PATCH`; tags con prefijo `v` minúscula

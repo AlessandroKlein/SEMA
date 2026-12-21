@@ -1,14 +1,29 @@
 # Continuación — SEMA
 
-> **Tipo:** Guía de continuación | **Fecha:** 2026-11-15 | **Firmware:** v1.114.1 | **Releases:** 96
+> **Tipo:** Guía de continuación | **Fecha:** 2026-12-15 | **Firmware:** v1.117.0
 
 Documento de **retorno**: resume el estado actual, lo pendiente y el flujo para
 retomar el trabajo después de corroborar. Leer de principio a fin antes de seguir.
 
 ---
 
-## 0. Estado actual (2026-11-16)
+## Pausa 2026-12-17 — leer primero al reanudar
 
+- **Base v0.14.1 publicada** (`cd5854a`); **SEMA v1.117.0 y Docs v1.1.0 aún sin publicar**. SEMA conserva HEAD `6846509` y todo el trabajo local/PCB.
+- Hardware COM4 completo y revisado: **DerivedCalculator 14/14, ForecastEngine 13/13 y SemaSensorFactory 3/3** con banners seriales exactos. Se corrigieron exponente unsigned de lluvia y selección PM10 en ForecastEngine; U1 tiene ambos paths y guardas 9/9.
+- Matriz final completa y revisada: diez builds SUCCESS, tres suites compile/link SKIPPED, WROOM normal restaurado, V3/V4 PASS y Base remoto `0.14.1+sha.cd5854a`.
+- Artefactos finales completos y revisados: nueve LittleFS, **19 binarios**, 18 hashes OTA y manifest consistente; 20 assets al incluir el manifest, demo fuera solo de OTA. `dist/` ya no está obsoleto; `firmware-remote-wroom.bin` sigue sin usarse.
+- Docs: cinco espejos EN creados, drift reparado y auditoría ejecutada hasta ES=96/EN=96 sin missing/extra. **Task 4 no está aprobado**: repetir V5/V6 sobre el estado guardado, revisar hook/redirects, escribir reporte y hacer review. El agente y los servidores quedaron detenidos.
+- Tasks 5–8 pendientes: front pages, guardas finales, publicaciones U1, V7 y revisión integral.
+- **Checkpoint operativo completo:** `H:/sema-base-docs-modernization-work/CONTINUAR.md`; ledger: `progress.md`. No repetir Tasks 1–3 salvo un cambio de producción.
+
+El resto de este documento conserva el estado histórico anterior a estas pausas.
+
+---
+
+## 0. Estado actual (2026-12-15)
+
+- **v1.117.0** — integración de ESP32-Base **v0.14.1** por tag, puente `SEMA_*` → `BASE_*`, corrección de validación ADC/PCNT, limpieza de módulos sin consumidores y tres suites Arduino aisladas. Tests compilados/enlazados; ejecución en hardware pendiente sin dispositivo conectado.
 - **v1.114.1** — **correcciones**: dashboard limpio (sin Gridstack, solo sensores conectados + predicciones), guardado de config en LittleFS (`/config.json`, D-0046), reloj UTC (`nowEpoch`) y fix de memoria en `/config/sensors`. Vía ESP32-Base v0.10.0.
 - **v1.113.0** — **Fase 2b**: firmware esclavo ligero — flag `SEMA_USE_WEB` (compila fuera el servidor web + assets PROGMEM, −211 KB flash) + envs `esp32-c3-devkitm-1` y `esp32-s2-saola-1` (web/Ethernet off, mesh ESP-NOW on). Vía ESP32-Base v0.9.0.
 - **v1.112.0** — **Fase 2a**: mesh ESP-NOW (`MeshManager` maestro/esclavo: ANNOUNCE/SENSOR_DATA/COMMAND/ACK/HEARTBEAT; flag `SEMA_USE_MESH_ESPNOW`) + **selector de PHY Ethernet por flag** (`SEMA_ETH_PHY_LAN8720A` / `SEMA_ETH_PHY_W5500`, gana sobre el default de board) con driver SPI custom para W5500 (honra `SEMA_ETH_SPI_*`). Vía ESP32-Base v0.8.0.
@@ -16,8 +31,8 @@ retomar el trabajo después de corroborar. Leer de principio a fin antes de segu
 - **v1.110.0** — expansores UART/SPI/mux/ADC (SC16IS752, SC18IS602B, TCA9548A, ADS1115) vía ESP32-Base v0.5.0.
 - **v1.109.0** — rediseño visual del dashboard web (paleta dark OLED, acento teal/cyan, monospace). Vía ESP32-Base v0.4.0.
 - **v1.108.0** — migración ESP-IDF core 3.x + ESP32-C6 + detección de chip + expansores I²C.
-- **Roadmap domótica** (`docs/PENDIENTES.md` §2.5): Fase 0a ✅, 0b ✅, Fase 1 ✅, **Fase 2a ✅** (mesh ESP-NOW). Fase 2b (esclavos C3/S2/S3 + offload web/Ethernet), Fase 3 (coordinador árbol), Fase 4 (radio C6/H2 + BLE) pendientes.
-- **Pendiente**: (1) Fase 2b = esclavos mesh (C3/S2/S3); (2) envs S2/C3; (3) consolidar W5500 al bus SPI compartido en WROOM32U (el flag `SEMA_ETH_PHY_W5500` ya permite elegir PHY; falta ajustar el perfil PCB).
+- **Roadmap domótica** (`docs/PENDIENTES.md` §2.5): Fase 0a ✅, 0b ✅, Fase 1 ✅, **Fase 2a/2b ✅** (mesh ESP-NOW y esclavos C3/S2). Fase 3 (coordinador árbol) y Fase 4 (radio C6/H2 + BLE) pendientes.
+- **Pendiente**: ajustar el perfil WROOM32U para W5500 en VSPI compartido (el flag `SEMA_ETH_PHY_W5500` ya permite elegir PHY; el perfil PCB sigue definiendo LAN8720A). La ejecución de los tres suites en un WROOM también queda pendiente hasta conectar hardware.
 
 ---
 
@@ -25,7 +40,7 @@ retomar el trabajo después de corroborar. Leer de principio a fin antes de segu
 
 ### Planificación y arquitectura
 
-- Contrato arquitectónico completo: decisiones **D-0001…D-0060** en
+- Contrato arquitectónico completo: decisiones **D-0001…D-0061** en
   [`DUDAS-Y-DECISIONES.md`](DUDAS-Y-DECISIONES.md) (resuelve las 20 dudas Q-0001…Q-0020).
 - Docs de trabajo: [`REGLAS-DE-TRABAJO.md`](REGLAS-DE-TRABAJO.md),
   [`ESTANDAR-DOCUMENTACION.md`](ESTANDAR-DOCUMENTACION.md),
@@ -96,13 +111,12 @@ Reproducir exactamente este ciclo (ver [`REGLAS-DE-TRABAJO.md`](REGLAS-DE-TRABAJ
 4. docs/MEJORAS.md + docs/IMPLEMENTACION.md (cabecera Versión)
 5. (si aplica) docs/GUIA.md (guía)
 6. (Get-FileHash firmware.bin).Hash.ToLower() → firmware_manifest.json
-7. git add -A && git commit (Conventional Commits)
-8. git tag -a vX.Y.Z -m "..."
-9. git push origin main --tags
-10. gh release create vX.Y.Z --repo AlessandroKlein/SEMA \
-      --title "..." --notes-file <tmp.md> firmware.bin
-11. Actualizar wiki Docs (Home/Arquitectura/Evolucion/Decisiones/Guia: versión)
-12. cd Docs && python -m mkdocs build && git add -A && git commit && git push
+7. Crear un commit Conventional Commit mediante `gh api` y actualizar `main` con `force:false`
+8. gh release create vX.Y.Z --repo AlessandroKlein/SEMA \
+      --target <commit> --title "..." --notes-file <tmp.md> firmware.bin
+9. Actualizar wiki Docs (Home/Arquitectura/Evolucion/Decisiones/Guia: versión)
+10. cd Docs && python scripts/validate_docs.py && python -m mkdocs build
+11. Publicar Docs mediante `gh api` y verificar `gh run watch` hasta `success`
 ```
 
 - **Versionado**: SemVer, tag con `v` minúscula; docs-only **no** genera release.

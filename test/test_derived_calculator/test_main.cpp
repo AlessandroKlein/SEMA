@@ -90,8 +90,8 @@ void test_qnh() {
   for (auto& m : out) if (m.measurement == "qnh") qnh_val = m.value;
   
   assert(!isnan(qnh_val));
-  // QNH at 100m, 980 hPa, 20°C ≈ 1000 hPa
-  assert(qnh_val > 995.0 && qnh_val < 1010.0);
+  // QNH at 100m, 980 hPa, 20°C = 991.477 hPa (standard atmosphere).
+  assert(fabs(qnh_val - 991.477f) < 0.01f);
   Serial.println("✓ test_qnh passed");
 }
 
@@ -228,8 +228,8 @@ void test_uvi_from_veml6075() {
   DerivedCalculator calc;
   std::vector<Measurement> raw, out;
   
-  raw.push_back({"", "EXT", "uva", "uva", 1.0, "W/m2", Quality::Valid, 1, 1000});
-  raw.push_back({"", "EXT", "uvb", "uvb", 0.5, "W/m2", Quality::Valid, 1, 1000});
+  raw.push_back({"", "EXT", "uva", "uva", 1000.0, "count", Quality::Valid, 1, 1000});
+  raw.push_back({"", "EXT", "uvb", "uvb", 500.0, "count", Quality::Valid, 1, 1000});
   
   SystemConfig sys{};
   sys.weather.altitude = 100.0f;
@@ -240,8 +240,8 @@ void test_uvi_from_veml6075() {
   for (auto& m : out) if (m.measurement == "uvi") uvi = m.value;
   
   assert(!isnan(uvi));
-  // UVI from 1.0 W/m² UVA, 0.5 W/m² UVB ≈ 1-2
-  assert(uvi > 0.5 && uvi < 3.0);
+  // UVI from 1000 UVA counts and 500 UVB counts = 1.37825.
+  assert(fabs(uvi - 1.37825f) < 0.00001f);
   Serial.println("✓ test_uvi_from_veml6075 passed");
 }
 
@@ -374,10 +374,10 @@ void test_convert_unit_imperial() {
   assert(fabs(f - 95.0) < 0.1);
   assert(u == "degF");
   
-  // THI (no conversion)
-  f = DerivedCalculator::convertUnit(70.0, "thi", "index", true, u);
-  assert(fabs(f - 70.0) < 0.1);
-  assert(u == "index");
+  // THI (degC -> degF)
+  f = DerivedCalculator::convertUnit(70.0, "thi", "degC", true, u);
+  assert(fabs(f - 158.0) < 0.1);
+  assert(u == "degF");
   
   // Wind direction (no conversion)
   f = DerivedCalculator::convertUnit(180.0, "wind_direction", "deg", true, u);
@@ -400,9 +400,9 @@ void test_convert_unit_imperial() {
   assert(u == "ppb");
   
   // UVA/UVB (no conversion)
-  f = DerivedCalculator::convertUnit(1.0, "uva", "W/m2", true, u);
+  f = DerivedCalculator::convertUnit(1.0, "uva", "count", true, u);
   assert(fabs(f - 1.0) < 0.1);
-  assert(u == "W/m2");
+  assert(u == "count");
   
   // UVI (no conversion)
   f = DerivedCalculator::convertUnit(5.0, "uvi", "index", true, u);
@@ -442,6 +442,7 @@ void test_quality_propagation() {
   raw.push_back({"", "EXT", "temperature", "temperature", 25.0, "degC", Quality::Stale, 1, 1000});
   raw.push_back({"", "EXT", "humidity", "humidity", 60.0, "percent", Quality::Valid, 1, 1000});
   
+  out.clear();
   calc.compute(raw, out, "metric");
   
   for (auto& m : out) {

@@ -1,6 +1,6 @@
 {
   "name": "sema",
-  "version": "1.116.0",
+  "version": "1.117.0",
   "hw_version": "rev0",
   "config_schema_version": 1,
   "protocol_version": 1,
@@ -9,40 +9,82 @@
       "board": "esp32-wroom-4mb",
       "chip": "esp32",
       "flash_mb": 4,
-      "firmware": "sema_1.116.0_esp32-wroom-4mb.bin",
-      "sha256": "363bb4f84473efb29e720b4d04a105abb166bb5b97f6286400c4fd78d5e2e058",
-      "filesystem": "sema_1.116.0_esp32-wroom-4mb_littlefs.bin",
-      "filesystem_sha256": "13994f3840c531f4715c998347efed9eae3655e188f097d653105cad954521e4"
+      "firmware": "sema_1.117.0_esp32-wroom-4mb.bin",
+      "sha256": "e295954b1d29af1bb2f74f35b4a745356e36f3a00ac82523e6cbce91a05e1ecc",
+      "filesystem": "sema_1.117.0_esp32-wroom-4mb_littlefs.bin",
+      "filesystem_sha256": "f26bb23fcfa575f90b08d8dab7f3102b6b0c680ddc5c661ca580fec99a78d476"
     },
     {
       "board": "esp32-s3-8mb",
       "chip": "esp32s3",
       "flash_mb": 8,
-      "firmware": "sema_1.116.0_esp32-s3-8mb.bin",
-      "sha256": "72dbc852cc0557c5ca9b73ec2e59e6de1e9089ffc81ce79fe28fb9d56cccc5cb",
-      "filesystem": "sema_1.116.0_esp32-s3-8mb_littlefs.bin",
-      "filesystem_sha256": "48e793f1b8d7f01f187a86686564433d1abd2f44f1f55d82f4644b0d514bed18"
+      "firmware": "sema_1.117.0_esp32-s3-8mb.bin",
+      "sha256": "b5f4b825c494612104d8bc9b8a3baf993eaec24c45aa21cbab62e6aa5f0a70d6",
+      "filesystem": "sema_1.117.0_esp32-s3-8mb_littlefs.bin",
+      "filesystem_sha256": "3749f28b5044e1308c873249e32ed401e7642dad2a8de83731143326ee0b1003"
     },
     {
       "board": "esp32-c6-8mb",
       "chip": "esp32c6",
       "flash_mb": 8,
-      "firmware": "sema_1.116.0_esp32-c6-8mb.bin",
-      "sha256": "7d7c12fbaf040bb9ffd005891fd978054baa47fd418752e2a14644526c8d3184"
+      "firmware": "sema_1.117.0_esp32-c6-8mb.bin",
+      "sha256": "76676db045ef7088cb836e573a66f60b6b5bceecd35bf1f253be838ab522aa3e",
+      "filesystem": "sema_1.117.0_esp32-c6-8mb_littlefs.bin",
+      "filesystem_sha256": "26c2493f9bbb5dc95c8ffa963010fb9cff03a5c24f4e77ad22d4c20d0d7ce4af"
     },
     {
       "board": "esp32-c3-4mb",
       "chip": "esp32c3",
       "flash_mb": 4,
-      "firmware": "sema_1.116.0_esp32-c3-4mb.bin",
-      "sha256": "21bbbd0f2daf585b5746ac000fcd9d94dc961d56ce62e04c2c02cd8785eff352"
+      "firmware": "sema_1.117.0_esp32-c3-4mb.bin",
+      "sha256": "373ed9eeada1a8bf4b30a6cb46e8234226d2683f391594d44e0f1ee2493ee56b",
+      "filesystem": "sema_1.117.0_esp32-c3-4mb_littlefs.bin",
+      "filesystem_sha256": "40137e8cfb90bb72ce73a6e43317bd8b3bf7e2e3abc90ed8680f7d431253e4ba"
     },
     {
       "board": "esp32-s2-4mb",
       "chip": "esp32s2",
       "flash_mb": 4,
-      "firmware": "sema_1.116.0_esp32-s2-4mb.bin",
-      "sha256": "f710963ef28f0b77ed2246db927676da8f5cac861f9de514b5977e9208acef6f"
+      "firmware": "sema_1.117.0_esp32-s2-4mb.bin",
+      "sha256": "41211e9c8afabf935639ed3f29b4652adc69737efdd68f00a9aac8669a02e72f",
+      "filesystem": "sema_1.117.0_esp32-s2-4mb_littlefs.bin",
+      "filesystem_sha256": "d17b4fa41744d42e0e3a8a46d9229b9a9f322ac3740b9c6d152152828636f1e8"
+    },
+    {
+      "board": "esp32-wroom32u-16mb",
+      "chip": "esp32",
+      "flash_mb": 16,
+      "firmware": "sema_1.117.0_esp32-wroom32u-16mb.bin",
+      "sha256": "37d544ba11f7d01a4f02185c3f17962d90cf5fb011db4ea17d33ea4b6bbcf11c",
+      "filesystem": "sema_1.117.0_esp32-wroom32u-16mb_littlefs.bin",
+      "filesystem_sha256": "72c9ffdcfa3fce5acbd2a5e25beb5f417cf7465b335079967608c72340ea76f9"
+    },
+    {
+      "board": "esp32-wroom32u-32mb",
+      "chip": "esp32",
+      "flash_mb": 32,
+      "firmware": "sema_1.117.0_esp32-wroom32u-32mb.bin",
+      "sha256": "9d49693314bebcacef43aa503ae9206c8d5c91f58ad77c636559721c5587df99",
+      "filesystem": "sema_1.117.0_esp32-wroom32u-32mb_littlefs.bin",
+      "filesystem_sha256": "810b8017c02f717749b9092024d1cdc09a6008eb96608966ba66c1494587d6c6"
+    },
+    {
+      "board": "esp32-wroom-w5500",
+      "chip": "esp32",
+      "flash_mb": 4,
+      "firmware": "sema_1.117.0_esp32-wroom-w5500.bin",
+      "sha256": "6dd141b18565cfa06a05676ea2bcbb36e3f62b17c300642af939b7277fb87bd9",
+      "filesystem": "sema_1.117.0_esp32-wroom-w5500_littlefs.bin",
+      "filesystem_sha256": "6717d87f0ef1abf813fedb9fc189a3a7ea73435eabf2dfbee8770ed6cae43884"
+    },
+    {
+      "board": "esp32-wroom-pcb-w5500",
+      "chip": "esp32",
+      "flash_mb": 4,
+      "firmware": "sema_1.117.0_esp32-wroom-pcb-w5500.bin",
+      "sha256": "7d29da45a539a51ceb904033704dc7a020055f3dd63f677c7e02c24f4ca1a3e8",
+      "filesystem": "sema_1.117.0_esp32-wroom-pcb-w5500_littlefs.bin",
+      "filesystem_sha256": "d2552add0bc1402558fb3e7e5317131e09ce5d6f5eaa6c7d691d0f10c4520d09"
     }
   ]
 }

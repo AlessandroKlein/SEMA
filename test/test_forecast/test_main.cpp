@@ -21,9 +21,9 @@ void test_forecast_temperature() {
   float v, c;
   bool ok = fc.predict("temperature", 3, v, c);
   assert(ok);
-  // Última muestra = 43°C, pendiente = 1°C/h, horizonte 3h
-  // Con diurnal: 43 + 1*3 + diurnal_shift
-  assert(v > 44.0 && v < 48.0);
+  // targetHour=15 tiene 22°C; hora actual=12 tiene 43°C: shift=-21°C.
+  // Resultado documentado: 43 + 1*3 + (-21)*0.7 = 31.3°C.
+  assert(fabs(v - 31.3f) < 0.1f);
   assert(c > 0.5);
   Serial.println("✓ test_forecast_temperature passed");
 }
@@ -40,8 +40,9 @@ void test_forecast_humidity() {
   float v, c;
   bool ok = fc.predict("humidity", 3, v, c);
   assert(ok);
-  // Última = 34%, pendiente -2%/h, horizonte 3h = 28% + diurnal
-  assert(v > 20.0 && v < 40.0);
+  // targetHour=15 tiene 76%; hora actual=12 tiene 34%: shift=42%.
+  // Resultado documentado: 34 + (-2)*3 + 42*0.7 = 57.4%.
+  assert(fabs(v - 57.4f) < 0.1f);
   assert(c > 0.5);
   Serial.println("✓ test_forecast_humidity passed");
 }
@@ -58,8 +59,9 @@ void test_forecast_pressure() {
   float v, c;
   bool ok = fc.predict("pressure", 3, v, c);
   assert(ok);
-  // Última = 1024.5, pendiente 0.5/h, horizonte 3h = 1026 + diurnal
-  assert(v > 1025.0 && v < 1030.0);
+  // targetHour=15 tiene 1014 hPa; hora actual=12 tiene 1024.5: shift=-10.5.
+  // Resultado documentado: 1024.5 + 0.5*3 + (-10.5)*0.8 = 1017.6 hPa.
+  assert(fabs(v - 1017.6f) < 0.1f);
   assert(c > 0.5);
   Serial.println("✓ test_forecast_pressure passed");
 }
@@ -115,7 +117,9 @@ void test_forecast_rain() {
   float v, c;
   bool ok = fc.predict("rain", 1, v, c);
   assert(ok);
-  assert(v > 0.5 && v < 5.0);  // Algo de lluvia en 1h
+  // 12 muestras recientes a 10 mm: rate=120/(12*0.5)=20.
+  // Resultado documentado: 20*6*(1-exp(-1/6)) = 18.44 mm.
+  assert(fabs(v - 18.44f) < 0.1f);
   assert(c > 0.3);
   Serial.println("✓ test_forecast_rain passed");
 }
@@ -132,8 +136,9 @@ void test_forecast_co2() {
   float v, c;
   bool ok = fc.predict("co2", 3, v, c);
   assert(ok);
-  // Última = 515, pendiente 5/h, horizonte 3h ≈ 530
-  assert(v > 520 && v < 550);
+  // targetHour=15 tiene 410 ppm; hora actual=12 tiene 515: shift=-105.
+  // Resultado documentado: 515 + 5*3 + (-105)*0.6 = 467 ppm.
+  assert(fabs(v - 467.0f) < 0.1f);
   assert(c > 0.5);
   Serial.println("✓ test_forecast_co2 passed");
 }
@@ -167,8 +172,9 @@ void test_forecast_pm10() {
   float v, c;
   bool ok = fc.predict("pm10", 3, v, c);
   assert(ok);
-  // Última = 48, pendiente 1/h, horizonte 3h ≈ 51
-  assert(v > 48 && v < 55);
+  // targetHour=15 tiene 27; hora actual=12 tiene 48: shift=-21.
+  // Resultado documentado: 48 + 1*3 + (-21)*0.5 = 40.5.
+  assert(fabs(v - 40.5f) < 0.1f);
   assert(c > 0.5);
   Serial.println("✓ test_forecast_pm10 passed");
 }

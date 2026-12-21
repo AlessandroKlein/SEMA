@@ -73,8 +73,8 @@ float barometricAltitude(float pressureHpa) {
 float absoluteHumidity(float tC, float rh) {
   const float es = 0.6108f * expf(17.27f * tC / (tC + 237.3f));  // kPa
   const float e = es * (rh / 100.0f);  // presión de vapor (kPa)
-  // AH = 216.7 * e / (T + 273.15)  [g/m³]
-  return 216.7f * e / (tC + 273.15f);
+  // AH = 2167 * e(kPa) / (T + 273.15)  [g/m³]
+  return 2167.0f * e / (tC + 273.15f);
 }
 
 // Ratio de mezcla (g/kg) a partir de T, RH, P (hPa)
@@ -116,7 +116,7 @@ float apparentTemperature(float tC, float rh, float windMs) {
   return tC + 0.33f * e * 10.0f - 0.7f * windMs - 4.0f;
 }
 
-// UVI desde VEML6075 (UVA/UVB en W/m²)
+// UVI desde VEML6075 (UVA/UVB en cuentas compensadas del sensor)
 float uviFromVeml6075(float uva, float uvb) {
   // Aproximación VEML6075: UVI = (UVA * 0.001461 + UVB * 0.002591) / 2
   return (uva * 0.001461f + uvb * 0.002591f) / 2.0f;
@@ -273,7 +273,7 @@ float DerivedCalculator::convertUnit(float value, const String& measurement,
     return value;
   }
   if (measurement == "uva" || measurement == "uvb") {
-    outUnit = "W/m2";
+    outUnit = "count";
     return value;
   }
   if (measurement == "uvi") {
@@ -382,7 +382,7 @@ void DerivedCalculator::compute(const std::vector<base::Measurement>& raw,
   if (!isnan(rain) && hasRaw(raw, "rain")) {
     const base::Quality q = deriveQuality(raw, "rain");
     // Calcular incremento desde la última lectura
-    if (lastRainRaw_ > 0.0f && rain >= lastRainRaw_) {
+    if (rain >= lastRainRaw_) {
       rainTotal_ += (rain - lastRainRaw_);  // Solo el incremento
     }
     lastRainRaw_ = rain;

@@ -1,6 +1,6 @@
 # Arquitectura e implementación — SEMA
 
-> **Tipo:** Concepto | **Estado:** Planificación | **Fecha:** 2026-12-13 | **Versión:** 1.116.0
+> **Tipo:** Concepto | **Estado:** Planificación | **Fecha:** 2026-12-15 | **Versión:** 1.117.0
 
 Consolida la arquitectura de SEMA a partir de la especificación del `README.md`.
 Es la referencia para implementar el firmware de forma modular. El estado de qué
@@ -427,3 +427,22 @@ POST /api/v1/restart       reinicio (autenticado)
 ```
 
 WebSocket en `/ws` para datos y eventos en tiempo real.
+
+---
+
+## 15. Integración ESP32-Base v0.14.1 (v1.117.0)
+
+`include/hw/HwProfile.hpp` conserva la API pública `SEMA_*` y define el puente
+guardado a macros `BASE_*` antes de los defaults de `base/board_config.h`. Los
+flags `SEMA_USE_WEB` y `SEMA_USE_ETHERNET` tienen comprobaciones de coherencia;
+los selectores PHY son numéricos y queda exactamente uno activo. Base recibe la
+identidad y versión desde `include/core/Version.hpp`, nunca impone su propio
+header de firmware.
+
+La dependencia se fija con `https://github.com/AlessandroKlein/ESP32-Base.git#v0.14.1`.
+Base incorpora `EthernetManager` y declara `-I$PROJECT_DIR/include` en
+`library.json` para descubrir los headers del consumidor. SEMA eliminó su copia
+de Ethernet, los módulos sin consumidores `Forecast`/`DerivedEngine` y los
+workarounds Unity; conserva `ForecastEngine`, `DerivedCalculator`, los hooks y
+tres suites Arduino aisladas. `SemaSensorFactory` valida ADC y PCNT por `model`,
+no por el nombre visual del catálogo.
