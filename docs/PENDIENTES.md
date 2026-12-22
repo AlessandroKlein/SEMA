@@ -1,6 +1,6 @@
 # Pendientes — SEMA
 
-> **Tipo:** Registro de pendientes | **Fecha:** 2026-12-15 | **Firmware:** v1.117.0
+> **Tipo:** Registro de pendientes | **Fecha:** 2026-12-21 | **Firmware:** v1.117.0
 
 Resultado de la comprobación de `MEJORAS.md`, `FUTURO.md` y `CONTINUACION.md`
 contra el código. Los ítems **no realizados** quedan aquí para retomarlos en otra
@@ -15,8 +15,8 @@ instancia.
 3. ✅ Nueve LittleFS, 19 binarios y 18 hashes OTA regenerados; manifest consistente y Task 3 revisada.
 4. ✅ Docs: cinco espejos creados, auditoría ES=96/EN=96, validador OK y `mkdocs build` sin ERROR; V5 y V6 verificados (4 páginas Home ES/EN, 5 redirects legacy, sitemap raíz y lunr presentes). `task-4-report.md` pendiente de redactar antes de la publicación.
 5. ✅ README de SEMA integrado (sema-readme-new.md, 101 líneas). Docs README ya actualizado. CHANGELOG raíz de Docs v1.1.0 creado. Guardas U1 pendientes (ejecutar `python -m unittest -v test_partitions.py test_publish_gh.py` antes de publicar).
-6. Publicar SEMA v1.117.0 y Docs v1.1.0 con U1, verificar assets/deploy/páginas y hacer revisión integral final.
-7. Publicar memorias finales docs-only si difieren de los árboles released; no dejar estado final solo local.
+6. SEMA v1.117.0 PUBLICADO (commit `d7ffe6c4c...`, release con 20 assets). Docs v1.1.0 BLOQUEADO: `publish_gh.py` falla con HTTP 404 al crear árbol git de Docs (204 entradas). Ver `CONTINUAR.md` §1. Pendiente: resolver publicación Docs + release v1.1.0 sin assets + watch del deploy.
+7. Escribir `task-4-report.md` y registro final en `progress.md`. Publicar memorias finales docs-only si difieren de los árboles released.
 
 Detalle, evidencia y comandos: `H:/sema-base-docs-modernization-work/CONTINUAR.md` y `progress.md`.
 

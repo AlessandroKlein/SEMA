@@ -6,6 +6,12 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y el proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 Ver también [`docs/VERSIONADO.md`](docs/VERSIONADO.md).
 
+## [2.0.0] - 2026-12-21
+
+### Changed
+- **Bump MAJOR a v2.0.0**: nueva versión principal del firmware SEMA, manteniendo compatibilidad con ESP32-Base v0.14.1.
+- **Versión del firmware actualizada** a `2.0.0` en `include/core/Version.hpp` y `platformio.ini` (todos los 10 environments).
+
 ## [1.117.0] - 2026-12-16
 
 ### Changed

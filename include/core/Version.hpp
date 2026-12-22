@@ -17,7 +17,7 @@
 // entorno para cada librería, por lo que ESP32-Base también descubre este
 // header del consumidor. Mantener ambos en sincronía al cambiar de versión.
 
-#define SEMA_FW_VERSION              "1.117.0"
+#define SEMA_FW_VERSION              "2.0.0"
 #define SEMA_HW_VERSION              "rev0"
 #define SEMA_CONFIG_SCHEMA_VERSION   1
 #define SEMA_PROTOCOL_VERSION        1
